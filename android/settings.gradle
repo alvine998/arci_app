@@ -1,6 +1,24 @@
 pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
 plugins { id("com.facebook.react.settings") }
-extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
+extensions.configure(com.facebook.react.ReactSettingsExtension) { ex ->
+    def appRoot = settingsDir.parentFile
+    // The cached autolinking configuration includes the Android package name.
+    def autolinkingInputs = layout.rootDirectory.dir('..').files(
+        'yarn.lock',
+        'package-lock.json',
+        'package.json',
+        'react-native.config.js',
+        'pnpm-lock.yaml',
+        'android/app/build.gradle',
+    )
+    ex.autolinkLibrariesFromCommand(
+        com.facebook.react.utils.TaskUtilsKt.windowsAwareCommandLine(
+            ['npx', '@react-native-community/cli', 'config'],
+        ),
+        appRoot,
+        autolinkingInputs,
+    )
+}
 rootProject.name = 'arci_app'
 include ':app'
 includeBuild('../node_modules/@react-native/gradle-plugin')

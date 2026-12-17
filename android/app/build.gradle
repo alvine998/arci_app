@@ -55,11 +55,6 @@ react {
 }
 
 /**
- * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
- */
-def enableProguardInReleaseBuilds = false
-
-/**
  * The preferred build flavor of JavaScriptCore (JSC)
  *
  * For example, to use the international variant, you can use:
@@ -72,18 +67,26 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+def releaseSigningFile = rootProject.file('.env.release-signing')
+def releaseSigningPassword = providers.gradleProperty('ARCI_RELEASE_STORE_PASSWORD').orNull
+if (releaseSigningPassword == null && releaseSigningFile.isFile()) {
+    def releaseSigningProperties = new Properties()
+    releaseSigningFile.withInputStream { releaseSigningProperties.load(it) }
+    releaseSigningPassword = releaseSigningProperties.getProperty('storePassword')
+}
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
     compileSdk rootProject.ext.compileSdkVersion
 
-    namespace "com.arci_app"
+    namespace "com.arci.app"
     defaultConfig {
-        applicationId "com.arci_app"
+        applicationId "com.arci.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 4
-        versionName "1.1.1"
+        versionCode 2
+        versionName "1.0.0"
     }
     signingConfigs {
         debug {
@@ -91,6 +94,15 @@ android {
             storePassword 'android'
             keyAlias 'androiddebugkey'
             keyPassword 'android'
+        }
+        if (releaseSigningPassword) {
+            release {
+                storeFile file('arci-release.keystore')
+                storeType 'PKCS12'
+                storePassword releaseSigningPassword
+                keyAlias 'arci-release'
+                keyPassword releaseSigningPassword
+            }
         }
     }
     buildTypes {
@@ -104,10 +116,8 @@ android {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
-            minifyEnabled enableProguardInReleaseBuilds
+            signingConfig signingConfigs.findByName('release')
+            minifyEnabled true
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }

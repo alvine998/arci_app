@@ -1,4 +1,4 @@
-package com.arci_app
+package com.arci.app
 
 import android.os.Bundle
 import com.facebook.react.ReactActivity
