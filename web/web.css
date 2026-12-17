@@ -1,0 +1,28 @@
+:root {
+  background: #faf9fd;
+  color-scheme: light;
+  font-synthesis: none;
+}
+html,
+body,
+#root {
+  height: 100%;
+  width: 100%;
+  margin: 0;
+}
+#root {
+  display: flex;
+  flex-direction: column;
+}
+body {
+  overflow: hidden;
+}
+button,
+input,
+textarea {
+  font: inherit;
+}
+::selection {
+  background: #e5d9ff;
+  color: #29194d;
+}

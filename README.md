@@ -1,113 +1,81 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# Arci
 
-# Getting Started
+Arci adalah aplikasi survei dan jajak pendapat bertema terang untuk iOS, Android, serta peramban ponsel dan komputer. Antarmuka React Native terhubung ke API Bun yang menggunakan data dummy di memori.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Menjalankan aplikasi secara lokal
 
-## Step 1: Start Metro
-
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
-
-To start the Metro dev server, run the following command from the root of your React Native project:
+Pasang Bun dan Node.js 22.11 atau lebih baru. Node.js diperlukan untuk proses build React Native.
 
 ```sh
-# Using npm
-npm start
-
-# OR using Yarn
-yarn start
+bun install --frozen-lockfile
+bun run start
 ```
 
-## Step 2: Build and run your app
+Buka [localhost:3000](http://localhost:3000). Setiap kali dimulai, server memuat akun, survei, jawaban, poin, dan pengajuan contoh. Mode ini bekerja tanpa basis data atau layanan email. Perubahan selama pengujian hanya ada di memori dan hilang saat server dimulai ulang.
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+## Menjalankan aplikasi di simulator atau emulator
 
-### Android
+Biarkan server Bun berjalan. Jalankan Metro dan proses build di terminal terpisah.
 
 ```sh
-# Using npm
-npm run android
-
-# OR using Yarn
-yarn android
+bun run metro
 ```
-
-### iOS
-
-New apps use Swift Package Manager (SPM) for iOS dependencies. `init` sets this up for you, so you do not need CocoaPods or `pod install`.
 
 ```sh
-# Using npm
-npm run ios
+# iOS dengan Xcode dan simulator yang sudah terpasang
+bunx react-native spm update --yes
+bun run ios
 
-# OR using Yarn
-yarn ios
+# Android dengan Android Studio dan emulator yang sedang berjalan
+bun run android
 ```
 
-When you add or remove a native library, the next iOS build picks up the change. To refresh the Swift Package Manager setup by hand, run:
+Pilih perintah yang sesuai dengan platform Anda. Gunakan `bun run api` jika hanya ingin menjalankan API. Build pengembangan menggunakan nama host Metro dan port 3000 untuk mengakses API. Pastikan perangkat dan komputer berada di jaringan yang sama. Jika perangkat Android terhubung lewat USB dan Metro menggunakan localhost, jalankan `adb reverse tcp:3000 tcp:3000`. Untuk mengemas build iOS yang terhubung ke server yang sudah dihosting, atur alamat HTTPS API di `app/platform.ts`.
+
+## Memasang APK Android
 
 ```sh
-npx react-native spm update
+bun run android:apk
 ```
 
-If `init` printed a warning that the Swift Package Manager setup failed, run this command in the project folder, then try again:
+APK dibuat di `android/app/build/outputs/apk/standalone/app-standalone.apk`. Build ini menggunakan kunci pengujian dan sudah menyertakan kode serta aset aplikasi. Pasang lewat penginstal paket Android atau gunakan `adb install -r android/app/build/outputs/apk/standalone/app-standalone.apk`.
+
+Biarkan `bun run start` berjalan agar aplikasi dapat memuat data. Emulator Android menggunakan `http://10.0.2.2:3000` secara bawaan. Di ponsel, gunakan jaringan Wi-Fi yang sama dengan komputer. Ketuk **Masuk → Pengaturan server**, lalu masukkan `http://<alamat-ip-lokal-komputer>:3000`. Jika ponsel terhubung lewat USB, jalankan `adb reverse tcp:3000 tcp:3000` dan gunakan `http://localhost:3000`. Untuk API yang sudah dihosting, gunakan alamat HTTPS-nya.
+
+## Masuk, OTP, dan akses pembuat survei
+
+- Pendaftaran dan masuk dengan kata sandi dimulai dengan verifikasi OTP email enam digit. Masuk Google juga meminta OTP melalui email setelah identitas Google diverifikasi.
+- Setelah OTP, lengkapi nomor ponsel dan jenis kelamin, lalu setujui [Kebijakan Privasi](http://localhost:3000/privacy) dan [Syarat dan Ketentuan](http://localhost:3000/terms) untuk melanjutkan.
+- Setiap akun dapat menjadi responden dan mendapatkan poin satu kali per survei. Di **Profil → Ajukan akses pembuat survei**, pilih individu atau perusahaan. Individu mengisi tautan profil profesional. Perusahaan mengisi nama resmi, nomor registrasi usaha, dan situs resmi. Peninjau menyetujui atau menolak pengajuan secara manual.
+- Pengajuan yang disetujui membuka Studio Survei. Akses pembuat survei yang sudah ada tetap tersedia setelah pemilik akun menyelesaikan OTP dan profilnya. Pembuat survei juga dapat menjawab survei pengguna lain.
+
+### Konfigurasi Google dan pengiriman email opsional
+
+Mode dummy aktif secara bawaan. Untuk mencoba autentikasi sungguhan, salin `.env.example` ke `.env` dan set `ARCI_DEMO=0`. Data akun dan survei tetap berada di memori, sehingga mode ini cocok untuk pengujian. Siapkan akun OAuth tipe Web application dari Google Cloud Console, lalu isi `ARCI_GOOGLE_CLIENT_ID`, `ARCI_GOOGLE_CLIENT_SECRET` dan `ARCI_GOOGLE_REDIRECT_URI`. Daftarkan URI callback yang sama persis di Google Cloud Console. Untuk server yang dihosting, gunakan alamat HTTPS seperti `https://arci.example.com/api/auth/google/callback`. Arci membuka halaman masuk Google melalui browser. [Panduan Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+
+Isi `ARCI_SMTP_URL` dan `ARCI_OTP_FROM` untuk mengirim OTP melalui email. Contoh format URL adalah `smtps://nama-pengguna:kata-sandi@smtp.example.com:465`. Atur `ARCI_OTP_SECRET` dengan nilai acak jika diperlukan untuk pengujian. Kode dan sesi hanya berlaku selama proses API yang menerbitkannya berjalan. Isi `ARCI_REVIEWER_EMAILS` dengan email peninjau yang dipisahkan koma. Peninjau masuk melalui OTP dan dapat membuka antrean pengajuan dari Profil.
+
+### Data dummy
+
+Demo tersedia langsung melalui `bun run start` di [localhost:3000](http://localhost:3000). `bun run demo` menjalankan demo yang sama di [localhost:3001](http://localhost:3001). Kedua proses memiliki data dummy masing-masing. Untuk emulator Android, gunakan `http://10.0.2.2:3000` atau `http://10.0.2.2:3001`. Di ponsel pada jaringan yang sama, gunakan alamat IP lokal komputer dengan port server yang dipilih.
+
+Gunakan kata sandi `ContohArci2468` dan OTP `123456` untuk akun demo di bawah ini. Anda juga bisa mendaftar dengan alamat email fiktif lain. Mode demo tidak mengirim email.
+
+| Email                  | Peran dan data contoh                              |
+| ---------------------- | -------------------------------------------------- |
+| `responden@arci.test`  | Responden dengan riwayat 125 poin                  |
+| `individu@arci.test`   | Pembuat survei individu yang sudah disetujui       |
+| `perusahaan@arci.test` | Pembuat survei perusahaan dengan survei contoh     |
+| `pemohon@arci.test`    | Responden dengan pengajuan yang menunggu keputusan |
+| `peninjau@arci.test`   | Peninjau pengajuan                                 |
+
+Tombol **Coba alur Google demo** menyimulasikan hasil masuk Google untuk akun `google@arci.test`. Gunakan OTP `123456`, lalu lengkapi profil dan persetujuan saat pertama masuk.
+
+## Pemeriksaan dan pengujian
 
 ```sh
-npx react-native spm add --deintegrate
+bun run typecheck
+bun run lint
+bun run test --runInBand
+bun run test:api
 ```
-
-#### Using CocoaPods instead
-
-To create a new app with CocoaPods, add `--skip-spm` to the `init` command:
-
-```sh
-npx @react-native-community/cli@latest init MyApp --skip-spm
-```
-
-To switch an existing app from Swift Package Manager to CocoaPods, run:
-
-```sh
-npx react-native spm deinit
-bundle install
-cd ios && bundle exec pod install
-```
-
-With CocoaPods, run `bundle exec pod install` again each time you update your native dependencies. For more information, see the [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.

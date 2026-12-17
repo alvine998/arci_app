@@ -73,3 +73,11 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
+
+# Local survey data
+/data/
+
+# Rahasia konfigurasi lokal
+.env
+.env.*
+!.env.example

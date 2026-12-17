@@ -82,8 +82,8 @@ android {
         applicationId "com.arci_app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 4
+        versionName "1.1.1"
     }
     signingConfigs {
         debug {
@@ -96,6 +96,12 @@ android {
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
+        }
+        standalone {
+            debuggable false
+            signingConfig signingConfigs.debug
+            matchingFallbacks = ["release"]
+            manifestPlaceholders["usesCleartextTraffic"] = "true"
         }
         release {
             // Caution! In production, you need to generate your own keystore file.

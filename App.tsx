@@ -1,45 +1,767 @@
-/**
- * Sample React Native App
- * https://github.com/facebook/react-native
- *
- * @format
- */
-
-import { NewAppScreen } from '@react-native/new-app-screen';
-import { StatusBar, StyleSheet, useColorScheme, View } from 'react-native';
+import {
+  type ComponentRef,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import {
+  ChartNoAxesColumnIncreasing,
+  ClipboardList,
+  Compass,
+  Gift,
+  Server,
+  UserRound,
+} from 'lucide-react-native';
+import {
+  ActivityIndicator,
+  BackHandler,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import {
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { ActivityPage, Profile } from './app/Account';
+import { api, errorMessage, onSessionExpired, RequestError } from './app/api';
+import { Auth, type AuthMode, type Session } from './app/Auth';
+import { getSessionKey, restoreServerOrigin } from './app/connection';
+import { Discover } from './app/Discover';
+import type { Account, Activity, Survey } from './app/domain';
+import { Participate } from './app/Participate';
+import { Onboarding } from './app/Onboarding';
+import { canConfigureServer, tokenStorage } from './app/platform';
+import { ServerSettings } from './app/ServerSettings';
+import { CreateSurvey, Results, Studio } from './app/Studio';
+import { ReviewApplications, Surveyor } from './app/Surveyor';
+import { Button, colors, Copy, ErrorBox } from './app/ui';
+import { useRemote } from './app/useRemote';
 
-function App() {
-  const isDarkMode = useColorScheme() === 'dark';
+type Tab = 'explore' | 'activity' | 'rewards' | 'profile' | 'studio';
+type Route =
+  | { name: Tab }
+  | { name: 'auth'; mode: AuthMode; back: Route }
+  | { name: 'apply' | 'review' }
+  | { name: 'server'; back: Route }
+  | { name: 'survey'; survey: Survey }
+  | { name: 'create' }
+  | { name: 'results'; id: string };
+
+const respondentTabs = [
+  { name: 'explore', label: 'Jelajahi', icon: Compass },
+  { name: 'activity', label: 'Aktivitas', icon: ClipboardList },
+  { name: 'rewards', label: 'Hadiah', icon: Gift },
+] as const;
+const surveyorTabs = [
+  { name: 'studio', label: 'Studio', icon: ChartNoAxesColumnIncreasing },
+] as const;
+const profileTab = {
+  name: 'profile',
+  label: 'Profil',
+  icon: UserRound,
+} as const;
+const loadCatalog = () => api<Survey[]>('/surveys');
+
+function AppContent() {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const compact = width < 650;
+  const wide = width >= 1000;
+  const [session, setSession] = useState<Session>();
+  const [route, setRoute] = useState<Route>({ name: 'explore' });
+  const [restoring, setRestoring] = useState(true);
+  const [restoreError, setRestoreError] = useState('');
+  const [bootRevision, setBootRevision] = useState(0);
+  const [storageNotice, setStorageNotice] = useState('');
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const surveyListY = useRef(0);
+  const surveyor = Boolean(session && session.account.role !== 'respondent');
+  const needsProfile = Boolean(session && !session.account.profileComplete);
+  const token = session?.token;
+
+  useEffect(() => {
+    let current = true;
+    setRestoring(true);
+    setRestoreError('');
+    async function restore() {
+      try {
+        await restoreServerOrigin();
+        const saved = await tokenStorage.getItem(getSessionKey());
+        if (!saved) {
+          return;
+        }
+        const controller = new AbortController();
+        const timeout = canConfigureServer
+          ? setTimeout(() => controller.abort(), 8000)
+          : undefined;
+        const account = await api<Account>('/account', {
+          token: saved,
+          signal: controller.signal,
+        }).finally(() => clearTimeout(timeout));
+        if (current) {
+          setSession({ token: saved, account });
+        }
+      } catch (failure) {
+        if (failure instanceof RequestError && failure.status === 401) {
+          await tokenStorage.removeItem(getSessionKey()).catch(() => undefined);
+        } else if (current) {
+          setRestoreError(errorMessage(failure));
+        }
+      } finally {
+        if (current) {
+          setRestoring(false);
+        }
+      }
+    }
+    restore();
+    return () => {
+      current = false;
+    };
+  }, [bootRevision]);
+
+  const catalog = useRemote(restoring ? null : loadCatalog);
+  const loadActivity = useCallback(
+    () => api<Activity>('/activity', { token }),
+    [token],
+  );
+  const activity = useRemote(
+    token && !needsProfile && !restoring ? loadActivity : null,
+  );
+
+  const scrollToTop = useCallback(
+    () => scroll.current?.scrollTo({ y: 0, animated: false }),
+    [],
+  );
+  useEffect(() => {
+    if (!token) {
+      return;
+    }
+    const sessionKey = getSessionKey();
+    return onSessionExpired(expired => {
+      if (expired !== token) {
+        return;
+      }
+      tokenStorage.removeItem(sessionKey).catch(() => undefined);
+      setSession(undefined);
+      setStorageNotice('Sesi berakhir. Masuk kembali untuk melanjutkan.');
+      setRoute({ name: 'explore' });
+      scrollToTop();
+    });
+  }, [token, scrollToTop]);
+
+  function change(next: Route) {
+    setRoute(next);
+    scrollToTop();
+  }
+  function navigate(name: Tab) {
+    if (name === 'profile' && !session) {
+      change({
+        name: 'auth',
+        mode: 'login',
+        back: { name: 'profile' },
+      });
+      return;
+    }
+    if (name === 'explore') {
+      catalog.reload();
+    }
+    if (name === 'activity' || name === 'rewards') {
+      activity.reload();
+    }
+    change({ name });
+  }
+  function signIn(back: Route, mode: AuthMode = 'login') {
+    change({ name: 'auth', mode, back });
+  }
+  function requestStudio() {
+    if (session) {
+      change({ name: surveyor ? 'studio' : 'apply' });
+    } else {
+      signIn({ name: 'apply' });
+    }
+  }
+  function updateAccount(account: Account) {
+    setSession(current => current && { ...current, account });
+  }
+  async function openReviewedStudio() {
+    const account = await api<Account>('/account', { token });
+    updateAccount(account);
+    if (account.role === 'respondent') {
+      throw new Error('Akses pembuat survei belum aktif.');
+    }
+    change({ name: 'studio' });
+  }
+  function openServerSettings() {
+    change({ name: 'server', back: route });
+  }
+  function switchServer() {
+    setSession(undefined);
+    setStorageNotice('');
+    setRestoring(true);
+    activity.setData(undefined);
+    catalog.setData(undefined);
+    setBootRevision(revision => revision + 1);
+    change({ name: 'explore' });
+  }
+  async function signedIn(next: Session, back: Route) {
+    try {
+      await tokenStorage.setItem(getSessionKey(), next.token);
+      setStorageNotice('');
+    } catch {
+      setStorageNotice(
+        'Perangkat ini tidak dapat menyimpan sesi. Anda dapat melanjutkan hingga Arci ditutup.',
+      );
+    }
+    setRestoreError('');
+    setSession(next);
+    change(back.name === 'auth' ? { name: 'explore' } : back);
+  }
+  async function signOut() {
+    await api('/logout', { method: 'POST', token });
+    await tokenStorage.removeItem(getSessionKey()).catch(() => undefined);
+    setSession(undefined);
+    setStorageNotice('');
+    activity.setData(undefined);
+    catalog.reload();
+    change({ name: 'explore' });
+  }
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      return;
+    }
+    const back: Route | undefined =
+      route.name === 'auth' || route.name === 'server'
+        ? route.back
+        : route.name === 'survey'
+        ? { name: 'explore' as const }
+        : route.name === 'create' || route.name === 'results'
+        ? { name: 'studio' as const }
+        : route.name === 'apply' || route.name === 'review'
+        ? { name: 'profile' }
+        : route.name !== 'explore'
+        ? { name: 'explore' }
+        : undefined;
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (!back) {
+          return false;
+        }
+        setRoute(back);
+        scrollToTop();
+        return true;
+      },
+    );
+    return () => subscription.remove();
+  }, [route, scrollToTop]);
+
+  const entries = session ? activity.data ?? [] : [];
+  let content;
+  if (restoring) {
+    content = <ActivityIndicator size="large" color={colors.brand} />;
+  } else if (session && needsProfile && route.name !== 'server') {
+    content = (
+      <Onboarding
+        key={session.account.id}
+        account={session.account}
+        token={session.token}
+        onComplete={account => {
+          updateAccount(account);
+          scrollToTop();
+        }}
+        onLogout={signOut}
+      />
+    );
+  } else {
+    switch (route.name) {
+      case 'explore':
+        content = (
+          <Discover
+            surveys={catalog.data ?? []}
+            activity={entries}
+            signedIn={Boolean(session)}
+            compact={compact}
+            wide={wide}
+            loading={catalog.loading && !catalog.data}
+            error={catalog.error}
+            onRetry={catalog.reload}
+            onServerSettings={
+              canConfigureServer ? openServerSettings : undefined
+            }
+            onOpen={survey => change({ name: 'survey', survey })}
+            onRewards={() => navigate('rewards')}
+            onStudio={requestStudio}
+            onListLayout={event => {
+              surveyListY.current = event.nativeEvent.layout.y;
+            }}
+            onBrowse={() =>
+              scroll.current?.scrollTo({
+                y: surveyListY.current + (compact ? 106 : 123),
+                animated: true,
+              })
+            }
+          />
+        );
+        break;
+      case 'auth':
+        content = (
+          <Auth
+            key={route.mode}
+            initialMode={route.mode}
+            onSuccess={next => signedIn(next, route.back)}
+            onBack={() => change(route.back)}
+          />
+        );
+        break;
+      case 'server':
+        content = (
+          <ServerSettings
+            onBack={() => change(route.back)}
+            onConnect={switchServer}
+          />
+        );
+        break;
+      case 'survey':
+        content = (
+          <Participate
+            key={route.survey.id}
+            survey={route.survey}
+            token={token}
+            account={session?.account}
+            existing={entries.find(item => item.surveyId === route.survey.id)}
+            onBack={() => navigate('explore')}
+            onRewards={() => navigate('rewards')}
+            onSignIn={() => signIn(route)}
+            onAdvance={scrollToTop}
+            onComplete={item => {
+              activity.setData(current => [
+                item,
+                ...(current ?? []).filter(entry => entry.id !== item.id),
+              ]);
+              activity.reload();
+            }}
+          />
+        );
+        break;
+      case 'rewards':
+      case 'activity':
+        content = (
+          <ActivityPage
+            rewards={route.name === 'rewards'}
+            signedIn={Boolean(session)}
+            entries={entries}
+            loading={activity.loading}
+            error={activity.error}
+            onRetry={activity.reload}
+            onExplore={() => navigate('explore')}
+            onSignIn={() => signIn(route)}
+          />
+        );
+        break;
+      case 'apply':
+        content = session && (
+          <Surveyor
+            account={session.account}
+            token={session.token}
+            onBack={() => navigate('profile')}
+            onStudio={openReviewedStudio}
+          />
+        );
+        break;
+      case 'review':
+        content = session && (
+          <ReviewApplications
+            account={session.account}
+            token={session.token}
+            onBack={() => navigate('profile')}
+          />
+        );
+        break;
+      case 'studio':
+        content = session && (
+          <Studio
+            token={session.token}
+            account={session.account}
+            onNew={() => change({ name: 'create' })}
+            onView={id => change({ name: 'results', id })}
+          />
+        );
+        break;
+      case 'create':
+        content = token && (
+          <CreateSurvey
+            token={token}
+            onBack={() => navigate('studio')}
+            onPublished={survey => change({ name: 'results', id: survey.id })}
+          />
+        );
+        break;
+      case 'results':
+        content = token && (
+          <Results
+            id={route.id}
+            token={token}
+            onBack={() => navigate('studio')}
+          />
+        );
+        break;
+      case 'profile':
+        content = session && (
+          <Profile
+            key={session.account.id}
+            account={session.account}
+            token={session.token}
+            onUpdate={updateAccount}
+            onSurveyor={requestStudio}
+            onReview={() => change({ name: 'review' })}
+            onLogout={signOut}
+          />
+        );
+        break;
+    }
+  }
+  const tabs = surveyor ? [...respondentTabs, ...surveyorTabs] : respondentTabs;
+  const selected =
+    route.name === 'survey'
+      ? 'explore'
+      : route.name === 'results' || route.name === 'create'
+      ? 'studio'
+      : route.name === 'apply' || route.name === 'review'
+      ? 'profile'
+      : route.name;
+  const bottomNav =
+    compact &&
+    route.name !== 'auth' &&
+    route.name !== 'server' &&
+    !restoring &&
+    !needsProfile;
+  const scrollPadding = bottomNav ? 22 : 25 + insets.bottom;
+  const initials = session?.account.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map(part => part[0]?.toUpperCase() ?? '')
+    .join('');
 
   return (
+    <KeyboardAvoidingView
+      style={styles.app}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <View style={[styles.header, { paddingTop: insets.top }]}>
+        <View
+          style={[
+            styles.headerInner,
+            compact && styles.compactHeader,
+            {
+              paddingLeft: Math.max(insets.left, compact ? 16 : 25),
+              paddingRight: Math.max(insets.right, compact ? 16 : 25),
+            },
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Beranda Arci"
+            onPress={() => {
+              if (!needsProfile) {
+                navigate('explore');
+              }
+            }}
+            style={styles.brand}
+          >
+            <View style={styles.mark}>
+              <ChartNoAxesColumnIncreasing
+                size={23}
+                strokeWidth={2.5}
+                color={colors.white}
+              />
+            </View>
+            <Copy kind="section" style={styles.logotype}>
+              arci
+              <Copy kind="section" style={styles.brandDot}>
+                .
+              </Copy>
+            </Copy>
+          </Pressable>
+          {!compact && !restoring && !needsProfile && (
+            <View accessibilityRole="tablist" style={styles.desktopNav}>
+              {tabs.map(({ name, label, icon: Icon }) => (
+                <Pressable
+                  key={name}
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: selected === name }}
+                  onPress={() => navigate(name)}
+                  style={({ pressed }) => [
+                    styles.topTab,
+                    selected === name && styles.topActive,
+                    pressed && { opacity: 0.73 },
+                  ]}
+                >
+                  <Icon
+                    size={17}
+                    color={selected === name ? colors.brand : colors.faint}
+                    strokeWidth={2}
+                  />
+                  <Copy
+                    kind="label"
+                    style={
+                      selected === name ? styles.tabSelected : styles.tabLabel
+                    }
+                  >
+                    {label}
+                  </Copy>
+                </Pressable>
+              ))}
+            </View>
+          )}
+          <View style={styles.headerEnd}>
+            {compact && !restoring && !session && route.name === 'explore' && (
+              <Button
+                label="Buat survei"
+                tone="plain"
+                style={styles.signIn}
+                onPress={requestStudio}
+              />
+            )}
+            {!restoring &&
+              !needsProfile &&
+              (session ? (
+                <Pressable
+                  accessibilityLabel="Buka profil"
+                  accessibilityRole="button"
+                  onPress={() => navigate('profile')}
+                  style={styles.avatar}
+                >
+                  <Copy kind="label" style={styles.tabSelected}>
+                    {initials}
+                  </Copy>
+                </Pressable>
+              ) : (
+                route.name !== 'auth' &&
+                route.name !== 'server' && (
+                  <Button
+                    label="Masuk"
+                    icon={width < 360 ? undefined : UserRound}
+                    tone="secondary"
+                    style={styles.signIn}
+                    onPress={() => signIn(route)}
+                  />
+                )
+              ))}
+          </View>
+        </View>
+      </View>
+      <ScrollView
+        ref={scroll}
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: scrollPadding },
+        ]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View
+          style={[
+            styles.body,
+            compact && styles.compactBody,
+            {
+              paddingLeft: Math.max(insets.left, compact ? 16 : 25),
+              paddingRight: Math.max(insets.right, compact ? 16 : 25),
+            },
+          ]}
+        >
+          {Boolean(restoreError) && (
+            <View style={styles.notice}>
+              <ErrorBox message={restoreError} />
+              <Button
+                label="Coba sesi lagi"
+                tone="secondary"
+                onPress={() => setBootRevision(revision => revision + 1)}
+              />
+              {canConfigureServer && route.name !== 'server' && (
+                <Button
+                  label="Pengaturan server"
+                  icon={Server}
+                  tone="plain"
+                  onPress={openServerSettings}
+                />
+              )}
+            </View>
+          )}
+          <ErrorBox message={storageNotice} />
+          {content}
+          {canConfigureServer &&
+            !restoring &&
+            (route.name === 'auth' ||
+              route.name === 'profile' ||
+              (needsProfile && route.name !== 'server')) && (
+              <Button
+                label="Pengaturan server"
+                icon={Server}
+                tone="plain"
+                style={styles.serverLink}
+                onPress={openServerSettings}
+              />
+            )}
+        </View>
+      </ScrollView>
+      {bottomNav && (
+        <View
+          accessibilityRole="tablist"
+          style={[
+            styles.bottomNav,
+            { paddingBottom: Math.max(insets.bottom, 7) },
+          ]}
+        >
+          {[...tabs, profileTab].map(({ name, label, icon: Icon }) => (
+            <Pressable
+              key={name}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: selected === name }}
+              onPress={() => navigate(name)}
+              style={styles.bottomTab}
+            >
+              <View
+                style={[
+                  styles.iconHolder,
+                  selected === name && styles.topActive,
+                ]}
+              >
+                <Icon
+                  size={21}
+                  color={selected === name ? colors.brand : colors.faint}
+                  strokeWidth={2}
+                />
+              </View>
+              <Copy
+                kind="label"
+                style={[
+                  styles.mobileLabel,
+                  selected === name ? styles.tabSelected : styles.tabLabel,
+                ]}
+              >
+                {label}
+              </Copy>
+            </Pressable>
+          ))}
+        </View>
+      )}
+    </KeyboardAvoidingView>
+  );
+}
+
+export default function App() {
+  return (
     <SafeAreaProvider>
-      <StatusBar barStyle={isDarkMode ? 'light-content' : 'dark-content'} />
+      <StatusBar barStyle="dark-content" />
       <AppContent />
     </SafeAreaProvider>
   );
 }
 
-function AppContent() {
-  const safeAreaInsets = useSafeAreaInsets();
-
-  return (
-    <View style={styles.container}>
-      <NewAppScreen
-        templateFileName="App.tsx"
-        safeAreaInsets={safeAreaInsets}
-      />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: {
+  app: { flex: 1, backgroundColor: colors.page },
+  header: {
+    backgroundColor: colors.white,
+    borderBottomWidth: 1,
+    borderColor: colors.line,
+    zIndex: 2,
+  },
+  headerInner: {
+    width: '100%',
+    maxWidth: 1222,
+    alignSelf: 'center',
+    minHeight: 72,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  compactHeader: { minHeight: 62 },
+  brand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    alignSelf: 'center',
+  },
+  mark: {
+    backgroundColor: colors.brand,
+    width: 37,
+    height: 37,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logotype: { fontSize: 27, lineHeight: 34, letterSpacing: -1.35 },
+  brandDot: { color: colors.brand, fontSize: 27, lineHeight: 34 },
+  desktopNav: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  topTab: {
+    minHeight: 40,
+    flexDirection: 'row',
+    gap: 7,
+    alignItems: 'center',
+    borderRadius: 11,
+    paddingHorizontal: 11,
+  },
+  topActive: { backgroundColor: colors.lavender },
+  tabSelected: { color: colors.brandDark, fontWeight: '800' },
+  tabLabel: { color: colors.muted },
+  headerEnd: {
+    minWidth: 91,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 2,
+  },
+  signIn: { minHeight: 38, borderRadius: 10, paddingHorizontal: 10 },
+  avatar: {
+    width: 39,
+    height: 39,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+    backgroundColor: colors.lavender,
+  },
+  scroll: { flex: 1, minHeight: 0 },
+  scrollContent: { flexGrow: 1 },
+  body: { width: '100%', maxWidth: 1222, alignSelf: 'center', paddingTop: 31 },
+  compactBody: { paddingTop: 22 },
+  bottomNav: {
+    backgroundColor: colors.white,
+    flexDirection: 'row',
+    borderTopWidth: 1,
+    borderColor: colors.line,
+    paddingTop: 5,
+    paddingHorizontal: 10,
+  },
+  bottomTab: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 1,
+    minHeight: 47,
+  },
+  iconHolder: {
+    borderRadius: 11,
+    width: 44,
+    height: 27,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileLabel: { fontSize: 11, lineHeight: 15 },
+  serverLink: { alignSelf: 'center', marginTop: 8 },
+  notice: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 14,
   },
 });
-
-export default App;
