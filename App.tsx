@@ -14,8 +14,10 @@ import {
   UserRound,
 } from 'lucide-react-native';
 import {
-  ActivityIndicator,
+  Animated,
   BackHandler,
+  Easing,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -37,11 +39,17 @@ import { Discover } from './app/Discover';
 import type { Account, Activity, Survey } from './app/domain';
 import { Participate } from './app/Participate';
 import { Onboarding } from './app/Onboarding';
-import { canConfigureServer, tokenStorage } from './app/platform';
+import {
+  canConfigureServer,
+  mainLogo,
+  secondaryLogo,
+  tokenStorage,
+} from './app/platform';
 import { ServerSettings } from './app/ServerSettings';
 import { CreateSurvey, Results, Studio } from './app/Studio';
 import { ReviewApplications, Surveyor } from './app/Surveyor';
 import { Button, colors, Copy, ErrorBox } from './app/ui';
+import { UserGuide } from './app/UserGuide';
 import { useRemote } from './app/useRemote';
 
 type Tab = 'explore' | 'activity' | 'rewards' | 'profile' | 'studio';
@@ -51,6 +59,7 @@ type Route =
   | { name: 'apply' | 'review' }
   | { name: 'server'; back: Route }
   | { name: 'survey'; survey: Survey }
+  | { name: 'guide'; back: 'explore' | 'profile' }
   | { name: 'create' }
   | { name: 'results'; id: string };
 
@@ -69,6 +78,65 @@ const profileTab = {
 } as const;
 const loadCatalog = () => api<Survey[]>('/surveys');
 
+// The login screen can be opened from a route that needs a session (for
+// example the Profil tab or "Buat survei"). Cancelling login must not return
+// to one of those routes while signed out, otherwise the screen is blank.
+export function safeBack(back: Route, signedIn: boolean): Route {
+  if (
+    !signedIn &&
+    (back.name === 'profile' ||
+      back.name === 'apply' ||
+      back.name === 'review' ||
+      back.name === 'studio' ||
+      back.name === 'create' ||
+      back.name === 'results')
+  ) {
+    return { name: 'explore' };
+  }
+  return back;
+}
+
+function SplashScreen() {
+  const progress = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const animation = Animated.loop(
+      Animated.timing(progress, {
+        toValue: 1,
+        duration: 1050,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: Platform.OS !== 'web',
+        isInteraction: false,
+      }),
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [progress]);
+
+  const translateX = progress.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-60, 180],
+  });
+  return (
+    <View style={styles.splash}>
+      <Image
+        source={secondaryLogo}
+        accessibilityLabel="Arci"
+        resizeMode="contain"
+        style={styles.splashLogo}
+      />
+      <View
+        accessibilityRole="progressbar"
+        accessibilityLabel="Memuat aplikasi"
+        style={styles.splashTrack}
+      >
+        <Animated.View
+          style={[styles.splashBar, { transform: [{ translateX }] }]}
+        />
+      </View>
+    </View>
+  );
+}
+
 function AppContent() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
@@ -77,6 +145,11 @@ function AppContent() {
   const [session, setSession] = useState<Session>();
   const [route, setRoute] = useState<Route>({ name: 'explore' });
   const [restoring, setRestoring] = useState(true);
+  const [showSplash, setShowSplash] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 1200);
+    return () => clearTimeout(timer);
+  }, []);
   const [restoreError, setRestoreError] = useState('');
   const [bootRevision, setBootRevision] = useState(0);
   const [storageNotice, setStorageNotice] = useState('');
@@ -238,7 +311,9 @@ function AppContent() {
     }
     const back: Route | undefined =
       route.name === 'auth' || route.name === 'server'
-        ? route.back
+        ? safeBack(route.back, Boolean(session))
+        : route.name === 'guide'
+        ? { name: route.back }
         : route.name === 'survey'
         ? { name: 'explore' as const }
         : route.name === 'create' || route.name === 'results'
@@ -260,13 +335,15 @@ function AppContent() {
       },
     );
     return () => subscription.remove();
-  }, [route, scrollToTop]);
+  }, [route, scrollToTop, session]);
+
+  if (showSplash || restoring) {
+    return <SplashScreen />;
+  }
 
   const entries = session ? activity.data ?? [] : [];
   let content;
-  if (restoring) {
-    content = <ActivityIndicator size="large" color={colors.brand} />;
-  } else if (session && needsProfile && route.name !== 'server') {
+  if (session && needsProfile && route.name !== 'server') {
     content = (
       <Onboarding
         key={session.account.id}
@@ -301,6 +378,7 @@ function AppContent() {
             onListLayout={event => {
               surveyListY.current = event.nativeEvent.layout.y;
             }}
+            onGuide={() => change({ name: 'guide', back: 'explore' })}
             onBrowse={() =>
               scroll.current?.scrollTo({
                 y: surveyListY.current + (compact ? 106 : 123),
@@ -310,13 +388,16 @@ function AppContent() {
           />
         );
         break;
+      case 'guide':
+        content = <UserGuide onBack={() => navigate(route.back)} />;
+        break;
       case 'auth':
         content = (
           <Auth
             key={route.mode}
             initialMode={route.mode}
             onSuccess={next => signedIn(next, route.back)}
-            onBack={() => change(route.back)}
+            onBack={() => change(safeBack(route.back, Boolean(session)))}
           />
         );
         break;
@@ -420,6 +501,7 @@ function AppContent() {
             token={session.token}
             onUpdate={updateAccount}
             onSurveyor={requestStudio}
+            onGuide={() => change({ name: 'guide', back: 'profile' })}
             onReview={() => change({ name: 'review' })}
             onLogout={signOut}
           />
@@ -440,7 +522,6 @@ function AppContent() {
     compact &&
     route.name !== 'auth' &&
     route.name !== 'server' &&
-    !restoring &&
     !needsProfile;
   const scrollPadding = bottomNav ? 22 : 25 + insets.bottom;
   const initials = session?.account.name
@@ -476,21 +557,14 @@ function AppContent() {
             }}
             style={styles.brand}
           >
-            <View style={styles.mark}>
-              <ChartNoAxesColumnIncreasing
-                size={23}
-                strokeWidth={2.5}
-                color={colors.white}
-              />
-            </View>
-            <Copy kind="section" style={styles.logotype}>
-              arci
-              <Copy kind="section" style={styles.brandDot}>
-                .
-              </Copy>
-            </Copy>
+            <Image
+              source={mainLogo}
+              accessible={false}
+              resizeMode="contain"
+              style={styles.headerLogo}
+            />
           </Pressable>
-          {!compact && !restoring && !needsProfile && (
+          {!compact && !needsProfile && (
             <View accessibilityRole="tablist" style={styles.desktopNav}>
               {tabs.map(({ name, label, icon: Icon }) => (
                 <Pressable
@@ -522,7 +596,7 @@ function AppContent() {
             </View>
           )}
           <View style={styles.headerEnd}>
-            {compact && !restoring && !session && route.name === 'explore' && (
+            {compact && !session && route.name === 'explore' && (
               <Button
                 label="Buat survei"
                 tone="plain"
@@ -530,8 +604,7 @@ function AppContent() {
                 onPress={requestStudio}
               />
             )}
-            {!restoring &&
-              !needsProfile &&
+            {!needsProfile &&
               (session ? (
                 <Pressable
                   accessibilityLabel="Buka profil"
@@ -560,7 +633,7 @@ function AppContent() {
       </View>
       <ScrollView
         ref={scroll}
-        style={styles.scroll}
+        style={[styles.scroll, route.name === 'guide' && styles.guide]}
         contentContainerStyle={[
           styles.scrollContent,
           { paddingBottom: scrollPadding },
@@ -598,7 +671,6 @@ function AppContent() {
           <ErrorBox message={storageNotice} />
           {content}
           {canConfigureServer &&
-            !restoring &&
             (route.name === 'auth' ||
               route.name === 'profile' ||
               (needsProfile && route.name !== 'server')) && (
@@ -685,22 +757,38 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   compactHeader: { minHeight: 62 },
-  brand: {
-    flexDirection: 'row',
+  splash: {
+    flex: 1,
+    backgroundColor: colors.white,
     alignItems: 'center',
-    gap: 8,
-    alignSelf: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
   },
-  mark: {
-    backgroundColor: colors.brand,
-    width: 37,
-    height: 37,
-    borderRadius: 12,
+  splashLogo: { width: 440, height: 440 },
+  splashTrack: {
+    position: 'absolute',
+    top: '50%',
+    marginTop: 72,
+    width: 180,
+    height: 4,
+    borderRadius: 2,
+    overflow: 'hidden',
+    backgroundColor: colors.line,
+  },
+  splashBar: {
+    width: 60,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: colors.ink,
+  },
+  brand: {
+    width: 54,
+    height: 54,
     justifyContent: 'center',
     alignItems: 'center',
+    overflow: 'hidden',
   },
-  logotype: { fontSize: 27, lineHeight: 34, letterSpacing: -1.35 },
-  brandDot: { color: colors.brand, fontSize: 27, lineHeight: 34 },
+  headerLogo: { width: 76, height: 76 },
   desktopNav: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   topTab: {
     minHeight: 40,
@@ -710,7 +798,7 @@ const styles = StyleSheet.create({
     borderRadius: 11,
     paddingHorizontal: 11,
   },
-  topActive: { backgroundColor: colors.lavender },
+  topActive: { backgroundColor: colors.soft },
   tabSelected: { color: colors.brandDark, fontWeight: '800' },
   tabLabel: { color: colors.muted },
   headerEnd: {
@@ -727,8 +815,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 22,
-    backgroundColor: colors.lavender,
+    backgroundColor: colors.soft,
   },
+  guide: { backgroundColor: colors.white },
   scroll: { flex: 1, minHeight: 0 },
   scrollContent: { flexGrow: 1 },
   body: { width: '100%', maxWidth: 1222, alignSelf: 'center', paddingTop: 31 },

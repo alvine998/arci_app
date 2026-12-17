@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   ArrowDown,
   ArrowRight,
+  BookOpen,
   ChartNoAxesColumnIncreasing,
   ChevronRight,
   CircleCheckBig,
@@ -47,12 +48,12 @@ import {
   Tile,
 } from './ui';
 
-const topicStyle = {
-  Lifestyle: { icon: Leaf, color: '#177054', background: '#e4f6ec' },
-  Technology: { icon: Smartphone, color: '#643ade', background: '#f0e9ff' },
-  'Food & Drink': { icon: Coffee, color: '#a65326', background: '#fff0e4' },
-  Shopping: { icon: ShoppingBag, color: '#225a9d', background: '#eaf3ff' },
-  Community: { icon: Users, color: '#9c3f78', background: '#fae9f5' },
+const topicIcons = {
+  Lifestyle: Leaf,
+  Technology: Smartphone,
+  'Food & Drink': Coffee,
+  Shopping: ShoppingBag,
+  Community: Users,
 };
 
 const steps = [
@@ -60,23 +61,17 @@ const steps = [
     icon: ScanSearch,
     title: 'Pilih survei',
     detail: 'Temukan topik yang menarik bagi Anda.',
-    color: '#643ade',
-    background: '#f0eaff',
   },
   {
     icon: ClipboardList,
     title: 'Bagikan pendapat Anda',
     detail:
       'Jawab beberapa pertanyaan atau pilih jawaban dalam jajak pendapat.',
-    color: '#225a9d',
-    background: '#e9f3ff',
   },
   {
     icon: Gift,
     title: 'Kumpulkan poin',
     detail: 'Poin masuk ke saldo setelah jawaban dikirim.',
-    color: '#94600a',
-    background: '#fff3db',
   },
 ];
 
@@ -84,7 +79,7 @@ const quickPoll = (survey: Survey) =>
   survey.questions.length === 1 && survey.questions[0].type === 'choice';
 
 export function TopicTile({ survey }: { survey: Survey }) {
-  return <Tile {...topicStyle[survey.category]} />;
+  return <Tile icon={topicIcons[survey.category]} />;
 }
 
 function SurveyCard({
@@ -104,10 +99,7 @@ function SurveyCard({
         <Reward points={survey.points} />
       </View>
       <View style={styles.cardBody}>
-        <Copy
-          kind="label"
-          style={[styles.topic, { color: topicStyle[survey.category].color }]}
-        >
+        <Copy kind="label" style={styles.topic}>
           {categoryLabels[survey.category]}
         </Copy>
         <Copy kind="heading">{survey.title}</Copy>
@@ -157,6 +149,7 @@ export function Discover({
   onOpen,
   onRewards,
   onStudio,
+  onGuide,
   onBrowse,
   onListLayout,
 }: {
@@ -172,6 +165,7 @@ export function Discover({
   onOpen: (survey: Survey) => void;
   onRewards: () => void;
   onStudio: () => void;
+  onGuide: () => void;
   onBrowse: () => void;
   onListLayout: (event: LayoutChangeEvent) => void;
 }) {
@@ -254,12 +248,14 @@ export function Discover({
       <View style={[styles.columns, wide && styles.wideColumns]}>
         <View style={styles.feed}>
           <View style={[styles.hero, compact && styles.compactHero]}>
-            <Image
-              accessible={false}
-              source={heroArt}
-              resizeMode="cover"
-              style={[styles.heroArt, compact && styles.compactArt]}
-            />
+            <View style={[styles.heroArt, compact && styles.compactArt]}>
+              <Image
+                accessible={false}
+                source={heroArt}
+                resizeMode="cover"
+                style={StyleSheet.absoluteFill}
+              />
+            </View>
             <View
               style={[styles.heroContent, compact && styles.compactContent]}
             >
@@ -389,7 +385,7 @@ export function Discover({
             <Copy kind="heading">Cara kerja</Copy>
             {steps.map(step => (
               <View key={step.title} style={styles.step}>
-                <Tile {...step} size={18} />
+                <Tile icon={step.icon} size={18} />
                 <View style={styles.stepCopy}>
                   <Copy kind="label">{step.title}</Copy>
                   <Copy kind="small" style={styles.stepDetail}>
@@ -398,6 +394,13 @@ export function Discover({
                 </View>
               </View>
             ))}
+            <Button
+              label="Panduan pengguna"
+              icon={BookOpen}
+              trailing={ArrowRight}
+              tone="soft"
+              onPress={onGuide}
+            />
           </Panel>
 
           {wide && (
@@ -435,14 +438,15 @@ const styles = StyleSheet.create({
   hero: {
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#e6ddfb',
-    backgroundColor: '#ede7fc',
+    borderColor: colors.line,
+    backgroundColor: colors.soft,
     minHeight: 237,
     overflow: 'hidden',
     justifyContent: 'center',
   },
   compactHero: { minHeight: 222, borderRadius: 19 },
   heroArt: {
+    filter: 'grayscale(1)',
     position: 'absolute',
     top: 0,
     bottom: 0,
@@ -461,7 +465,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 39,
     lineHeight: 46,
-    color: '#281849',
+    color: colors.ink,
     letterSpacing: -1.55,
   },
   compactTitle: {
@@ -474,7 +478,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
     maxWidth: 300,
-    color: '#4f406c',
+    color: colors.muted,
   },
   compactDescription: { fontSize: 13, lineHeight: 17, maxWidth: '55%' },
   heroButton: {
@@ -505,7 +509,7 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     gap: 5,
   },
-  chipActive: { backgroundColor: colors.lavender, borderColor: '#dfd1ff' },
+  chipActive: { backgroundColor: colors.soft, borderColor: colors.ink },
   chipText: { color: colors.muted, fontSize: 12, fontWeight: '700' },
   chipActiveText: { color: colors.brandDark, fontSize: 12, fontWeight: '800' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 14 },
@@ -515,7 +519,7 @@ const styles = StyleSheet.create({
     padding: 15,
     gap: 12,
     flex: 1,
-    boxShadow: '0px 3px 10px rgba(36, 20, 71, 0.025)',
+    boxShadow: '0px 3px 10px rgba(0, 0, 0, 0.025)',
   },
   cardTop: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   cardBody: { gap: 3, flex: 1 },
@@ -527,7 +531,7 @@ const styles = StyleSheet.create({
   },
   cardBottom: {
     borderTopWidth: 1,
-    borderColor: '#eeeaf4',
+    borderColor: colors.line,
     paddingTop: 6,
     flexDirection: 'row',
     gap: 8,
@@ -546,7 +550,7 @@ const styles = StyleSheet.create({
     gap: 8,
     marginTop: 2,
   },
-  points: { color: '#332054', fontSize: 38, lineHeight: 45 },
+  points: { color: colors.ink, fontSize: 38, lineHeight: 45 },
   pointsLabel: { color: colors.brandDark },
   sidebarButton: { justifyContent: 'space-between', marginTop: 4 },
   steps: { padding: 17, gap: 16 },

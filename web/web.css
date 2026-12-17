@@ -1,5 +1,5 @@
 :root {
-  background: #faf9fd;
+  background: #ffffff;
   color-scheme: light;
   font-synthesis: none;
 }
@@ -23,6 +23,6 @@ textarea {
   font: inherit;
 }
 ::selection {
-  background: #e5d9ff;
-  color: #29194d;
+  background: #000000;
+  color: #ffffff;
 }

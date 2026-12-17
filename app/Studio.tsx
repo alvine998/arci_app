@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
   bar: {
     height: 8,
     borderRadius: 8,
-    backgroundColor: colors.lavender,
+    backgroundColor: colors.soft,
     overflow: 'hidden',
   },
   barFill: { backgroundColor: colors.brand, height: '100%' },

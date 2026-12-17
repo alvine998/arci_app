@@ -78,7 +78,7 @@ function completion(accepted: boolean) {
     : 'Kembali ke Arci untuk mencoba lagi.';
   return new Response(
     `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>${title}</title><style>body{font:1rem system-ui;color:#221934;background:#faf9fd;max-width:35rem;margin:4rem auto;padding:0 1.25rem}</style>
+    <title>${title}</title><style>body{font:1rem system-ui;color:#000000;background:#ffffff;max-width:35rem;margin:4rem auto;padding:0 1.25rem}</style>
     <h1>${title}</h1><p>${detail}</p></html>`,
     {
       status: accepted ? 200 : 400,

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowRight,
+  BookOpen,
   ClipboardCheck,
   ClipboardList,
   Gift,
@@ -132,6 +133,7 @@ export function Profile({
   token,
   onUpdate,
   onSurveyor,
+  onGuide,
   onReview,
   onLogout,
 }: {
@@ -139,6 +141,7 @@ export function Profile({
   token: string;
   onUpdate: (account: Account) => void;
   onSurveyor: () => void;
+  onGuide: () => void;
   onReview: () => void;
   onLogout: () => Promise<void>;
 }) {
@@ -256,6 +259,13 @@ export function Profile({
         onPress={onSurveyor}
         style={styles.start}
       />
+      <Button
+        label="Panduan pengguna"
+        icon={BookOpen}
+        tone="secondary"
+        onPress={onGuide}
+        style={styles.start}
+      />
       {account.canReview && (
         <Button
           label="Tinjau pengajuan pembuat survei"
@@ -282,7 +292,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   wrap: { width: '100%', maxWidth: 710, alignSelf: 'center', gap: 16 },
   gapSmall: { gap: 5 },
-  balance: { backgroundColor: colors.lavender, padding: 19, gap: 5 },
+  balance: { backgroundColor: colors.soft, padding: 19, gap: 5 },
   items: { paddingHorizontal: 14 },
   row: {
     flexDirection: 'row',

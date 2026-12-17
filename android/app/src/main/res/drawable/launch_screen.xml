@@ -1,0 +1,11 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@android:color/white" />
+    <item android:width="440dp" android:height="440dp"
+        android:gravity="center" android:drawable="@drawable/arci_wordmark" />
+    <item android:width="180dp" android:height="4dp" android:top="148dp" android:gravity="center">
+        <shape>
+            <solid android:color="#DEDEDE" />
+            <corners android:radius="2dp" />
+        </shape>
+    </item>
+</layer-list>

@@ -20,20 +20,18 @@ import {
 } from 'react-native';
 
 export const colors = {
-  ink: '#1f1836',
-  muted: '#635d76',
-  faint: '#746d86',
-  brand: '#643ade',
-  brandDark: '#5230ba',
-  lavender: '#f0eaff',
+  ink: '#000000',
+  muted: '#505050',
+  faint: '#707070',
+  brand: '#000000',
+  brandDark: '#000000',
+  soft: '#f3f3f3',
   white: '#ffffff',
-  page: '#faf9fd',
-  line: '#e9e4f2',
+  page: '#ffffff',
+  line: '#dedede',
   danger: '#ae2942',
   green: '#146a4d',
 };
-
-const gold = '#83500b';
 
 const fonts = {
   body: Platform.OS === 'web' ? 'DM Sans Variable' : undefined,
@@ -98,7 +96,7 @@ const styles = StyleSheet.create({
   },
   primary: { backgroundColor: colors.brand },
   secondary: { borderColor: colors.line, backgroundColor: colors.white },
-  soft: { backgroundColor: colors.lavender },
+  soft: { backgroundColor: colors.soft },
   plain: { paddingHorizontal: 8 },
   buttonText: { fontSize: 14, fontWeight: '800' },
   panel: {
@@ -116,7 +114,7 @@ const styles = StyleSheet.create({
   },
   reward: {
     alignSelf: 'flex-start',
-    backgroundColor: '#fff5dc',
+    backgroundColor: colors.soft,
     borderRadius: 9,
     paddingHorizontal: 9,
     paddingVertical: 5,
@@ -128,7 +126,7 @@ const styles = StyleSheet.create({
   input: {
     minHeight: 46,
     borderWidth: 1,
-    borderColor: '#dcd5e9',
+    borderColor: '#bbbbbb',
     borderRadius: 11,
     backgroundColor: colors.white,
     paddingHorizontal: 13,
@@ -150,7 +148,7 @@ const styles = StyleSheet.create({
     width: 21,
     height: 21,
     borderWidth: 1,
-    borderColor: '#bfb5d4',
+    borderColor: '#888888',
     backgroundColor: colors.white,
     borderRadius: 6,
     alignItems: 'center',
@@ -169,7 +167,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  choiceOn: { borderColor: '#b49afa', backgroundColor: colors.lavender },
+  choiceOn: { borderColor: colors.ink, backgroundColor: colors.soft },
   back: { alignSelf: 'flex-start', marginLeft: -8 },
   center: { textAlign: 'center' },
   emptyDetail: { maxWidth: 460 },
@@ -177,7 +175,7 @@ const styles = StyleSheet.create({
   multiline: { minHeight: 96 },
   radio: { borderRadius: 20 },
   flex: { flex: 1 },
-  rewardLabel: { color: gold, fontWeight: '800', fontSize: 12 },
+  rewardLabel: { color: colors.ink, fontWeight: '800', fontSize: 12 },
   empty: { padding: 28, alignItems: 'center', gap: 10 },
 });
 
@@ -197,6 +195,7 @@ export function Button({
   icon: Icon,
   trailing: Trailing,
   tone = 'primary',
+  color = tone === 'primary' ? colors.white : colors.brandDark,
   busy,
   disabled,
   style,
@@ -205,12 +204,12 @@ export function Button({
   onPress: () => void;
   icon?: LucideIcon;
   trailing?: LucideIcon;
+  color?: string;
   tone?: 'primary' | 'secondary' | 'soft' | 'plain';
   busy?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const color = tone === 'primary' ? colors.white : colors.brandDark;
   return (
     <Pressable
       accessibilityRole="button"
@@ -242,7 +241,7 @@ export function Button({
 
 export function Tile({
   icon: Icon,
-  background = colors.lavender,
+  background = colors.soft,
   color = colors.brand,
   size = 21,
 }: {
@@ -271,7 +270,7 @@ export function Panel({
 export function Reward({ points }: { points: number }) {
   return (
     <View style={styles.reward}>
-      <Coins size={14} color={gold} strokeWidth={2.15} />
+      <Coins size={14} color={colors.ink} strokeWidth={2.15} />
       <Copy kind="label" style={styles.rewardLabel}>
         {points.toLocaleString('id-ID')} poin
       </Copy>
@@ -288,7 +287,7 @@ export function Field({
       <Copy kind="label">{label}</Copy>
       <TextInput
         accessibilityLabel={label}
-        placeholderTextColor="#756b88"
+        placeholderTextColor={colors.faint}
         {...props}
         style={[styles.input, props.multiline && styles.multiline, props.style]}
       />
@@ -370,11 +369,18 @@ export function Empty({
   );
 }
 
-export function Back({ onPress }: { onPress: () => void }) {
+export function Back({
+  onPress,
+  color,
+}: {
+  onPress: () => void;
+  color?: string;
+}) {
   return (
     <Button
       label="Kembali"
       icon={ArrowLeft}
+      color={color}
       tone="plain"
       style={styles.back}
       onPress={onPress}

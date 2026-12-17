@@ -31,6 +31,8 @@ const iosPreferences: Preferences = {
 export const tokenStorage: Preferences =
   Platform.OS === 'ios' ? iosPreferences : NativeModules.ArciPreferences;
 export const canConfigureServer = Platform.OS === 'android' && !__DEV__;
+export const mainLogo = require('../assets/arci-main-logo.png');
+export const secondaryLogo = require('../assets/arci-logo.png');
 export const heroArt = require('../assets/survey-hero.jpg');
 
 export function prepareGoogleWindow() {

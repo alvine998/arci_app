@@ -13,6 +13,7 @@ const assetTypes: Record<string, string> = {
   js: 'text/javascript; charset=utf-8',
   css: 'text/css; charset=utf-8',
   jpg: 'image/jpeg',
+  png: 'image/png',
   woff2: 'font/woff2',
 };
 if (webEnabled) {
@@ -26,7 +27,7 @@ if (webEnabled) {
     },
     naming: { asset: '[name]-[hash].[ext]' },
     publicPath: '/assets/',
-    loader: { '.jpg': 'file', '.woff2': 'file' },
+    loader: { '.jpg': 'file', '.png': 'file', '.woff2': 'file' },
     minify: production,
     plugins: [
       {
@@ -89,7 +90,7 @@ const server = Bun.serve({
         `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
         <title>${
           policy.title
-        } · Arci</title><style>body{font:1rem/1.6 system-ui;color:#221934;background:#faf9fd;max-width:42rem;margin:3rem auto;padding:0 1.25rem}</style>
+        } · Arci</title><style>body{font:1rem/1.6 system-ui;color:#000000;background:#ffffff;max-width:42rem;margin:3rem auto;padding:0 1.25rem}</style>
         <main><h1>${policy.title}</h1>${policy.paragraphs
           .map(paragraph => `<p>${paragraph}</p>`)
           .join('')}</main></html>`,
