@@ -3,6 +3,11 @@
   "version": "0.0.1",
   "private": true,
   "license": "MIT",
+  "author": {
+    "name": "Alvine",
+    "email": "alvinecom2018@gmail.com",
+    "url": "https://alvineitsolutions.com"
+  },
   "scripts": {
     "android": "react-native run-android",
     "android:apk": "cd android && ./gradlew :app:assembleStandalone",
