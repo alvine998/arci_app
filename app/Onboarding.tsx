@@ -4,13 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { api, errorMessage } from './api';
 import type { Account, Gender } from './domain';
 import { POLICY_VERSION, privacyPolicy, termsOfUse } from './policies';
-import { Button, Choice, Copy, ErrorBox, Field, Panel } from './ui';
+import { Button, Choice, Copy, ErrorBox, Field, Modal, Panel } from './ui';
 
 const genderOptions: { value: Gender; label: string }[] = [
   { value: 'female', label: 'Perempuan' },
   { value: 'male', label: 'Laki-laki' },
-  { value: 'other', label: 'Lainnya' },
-  { value: 'prefer_not_to_say', label: 'Memilih untuk tidak menyebutkan' },
 ];
 
 export function Onboarding({
@@ -29,7 +27,10 @@ export function Onboarding({
   const [gender, setGender] = useState(account.gender);
   const [privacyAccepted, setPrivacyAccepted] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [expanded, setExpanded] = useState<string>();
+  const [policy, setPolicy] = useState<{
+    title: string;
+    paragraphs: string[];
+  }>();
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -110,39 +111,25 @@ export function Onboarding({
         <View style={styles.options}>
           {[
             {
-              policy: privacyPolicy,
+              document: privacyPolicy,
               accepted: privacyAccepted,
               toggle: setPrivacyAccepted,
             },
             {
-              policy: termsOfUse,
+              document: termsOfUse,
               accepted: termsAccepted,
               toggle: setTermsAccepted,
             },
-          ].map(({ policy, accepted, toggle }) => (
-            <View key={policy.title} style={styles.options}>
+          ].map(({ document, accepted, toggle }) => (
+            <View key={document.title} style={styles.options}>
               <Button
-                label={
-                  expanded === policy.title
-                    ? `Tutup ${policy.title}`
-                    : `Baca ${policy.title}`
-                }
+                label={`Baca ${document.title}`}
                 tone="plain"
                 style={styles.start}
-                onPress={() =>
-                  setExpanded(current =>
-                    current === policy.title ? undefined : policy.title,
-                  )
-                }
+                onPress={() => setPolicy(document)}
               />
-              {expanded === policy.title &&
-                policy.paragraphs.map(paragraph => (
-                  <Copy key={paragraph} kind="small">
-                    {paragraph}
-                  </Copy>
-                ))}
               <Choice
-                label={`Saya menyetujui ${policy.title}`}
+                label={`Saya menyetujui ${document.title}`}
                 selected={accepted}
                 checkbox
                 onPress={() => toggle(current => !current)}
@@ -168,6 +155,17 @@ export function Onboarding({
           onLogout().catch(failure => setError(errorMessage(failure)));
         }}
       />
+      <Modal
+        visible={Boolean(policy)}
+        title={policy?.title ?? ''}
+        onClose={() => setPolicy(undefined)}
+      >
+        {(policy?.paragraphs ?? []).map(paragraph => (
+          <Copy key={paragraph} kind="small">
+            {paragraph}
+          </Copy>
+        ))}
+      </Modal>
     </View>
   );
 }

@@ -59,17 +59,18 @@ Isi `ARCI_SMTP_URL` dan `ARCI_OTP_FROM` untuk mengirim OTP melalui email. Contoh
 
 Demo tersedia langsung melalui `bun run start` di [localhost:3000](http://localhost:3000). `bun run demo` menjalankan demo yang sama di [localhost:3001](http://localhost:3001). Kedua proses memiliki data dummy masing-masing. Untuk emulator Android, gunakan `http://10.0.2.2:3000` atau `http://10.0.2.2:3001`. Di ponsel pada jaringan yang sama, gunakan alamat IP lokal komputer dengan port server yang dipilih.
 
-Gunakan kata sandi `ContohArci2468` dan OTP `123456` untuk akun demo di bawah ini. Anda juga bisa mendaftar dengan alamat email fiktif lain. Mode demo tidak mengirim email.
+Gunakan OTP `123123` untuk semua akun demo. Akun di bawah ini memakai kata sandi `ContohArci2468`, kecuali `demo@arci.institute` yang memakai `demo1234`. Anda juga bisa mendaftar dengan alamat email fiktif lain. Mode demo tidak mengirim email.
 
-| Email                  | Peran dan data contoh                              |
-| ---------------------- | -------------------------------------------------- |
-| `responden@arci.test`  | Responden dengan riwayat 125 poin                  |
-| `individu@arci.test`   | Pembuat survei individu yang sudah disetujui       |
-| `perusahaan@arci.test` | Pembuat survei perusahaan dengan survei contoh     |
-| `pemohon@arci.test`    | Responden dengan pengajuan yang menunggu keputusan |
-| `peninjau@arci.test`   | Peninjau pengajuan                                 |
+| Email                    | Peran dan data contoh                              |
+| ------------------------ | -------------------------------------------------- |
+| `demo@arci.institute`    | Responden demo (kata sandi `demo1234`)             |
+| `responden@arci.test`    | Responden dengan riwayat 125 poin                  |
+| `individu@arci.test`     | Pembuat survei individu yang sudah disetujui       |
+| `perusahaan@arci.test`   | Pembuat survei perusahaan dengan survei contoh     |
+| `pemohon@arci.test`      | Responden dengan pengajuan yang menunggu keputusan |
+| `peninjau@arci.test`     | Peninjau pengajuan                                 |
 
-Tombol **Coba alur Google demo** menyimulasikan hasil masuk Google untuk akun `google@arci.test`. Gunakan OTP `123456`, lalu lengkapi profil dan persetujuan saat pertama masuk.
+Tombol **Coba alur Google demo** menyimulasikan hasil masuk Google untuk akun `google@arci.test`. Gunakan OTP `123123`, lalu lengkapi profil dan persetujuan saat pertama masuk.
 
 ## Pemeriksaan dan pengujian
 

@@ -34,7 +34,7 @@ type Session = { token: string; account: Account };
 const profile = {
   name: 'Ratna Uji',
   phone: '0812 3456 7890',
-  gender: 'prefer_not_to_say',
+  gender: 'female',
   privacyAccepted: true,
   termsAccepted: true,
   policyVersion: POLICY_VERSION,
@@ -48,7 +48,7 @@ test('registrasi memerlukan OTP dan profil, lalu akses pembuat survei memerlukan
     password: 'ContohSandi2468',
     role: 'company',
   });
-  expect(registration.demoCode).toBe('123456');
+  expect(registration.demoCode).toBe('123123');
   expect(findUserByEmail('ratna@arci.test')).toBeUndefined();
   await request('POST', '/auth/otp/verify', 401, {
     challengeId: registration.challengeId,
@@ -57,7 +57,7 @@ test('registrasi memerlukan OTP dan profil, lalu akses pembuat survei memerlukan
   await request('POST', '/auth/otp/resend', 429, {
     challengeId: registration.challengeId,
   });
-  const otp = { challengeId: registration.challengeId, code: '123456' };
+  const otp = { challengeId: registration.challengeId, code: '123123' };
   const respondent = await request<Session>(
     'POST',
     '/auth/otp/verify',
@@ -129,7 +129,7 @@ test('registrasi memerlukan OTP dan profil, lalu akses pembuat survei memerlukan
   });
   const reviewer = await request<Session>('POST', '/auth/otp/verify', 200, {
     challengeId: challenge.challengeId,
-    code: '123456',
+    code: '123123',
   });
   await request(
     'PATCH',
@@ -237,7 +237,7 @@ test('simulasi Google meminta OTP dan kelengkapan profil', async () => {
   for (let index = 0; index < 5; index++) {
     await request('POST', '/auth/otp/verify', 401, otp);
   }
-  await request('POST', '/auth/otp/verify', 401, { ...otp, code: '123456' });
+  await request('POST', '/auth/otp/verify', 401, { ...otp, code: '123123' });
   const clock = spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
   try {
     await request('POST', '/auth/otp/resend', 202, {
@@ -248,7 +248,7 @@ test('simulasi Google meminta OTP dan kelengkapan profil', async () => {
   }
   const session = await request<Session>('POST', '/auth/otp/verify', 200, {
     ...otp,
-    code: '123456',
+    code: '123123',
   });
   expect(session.account.profileComplete).toBe(false);
   expect(session.account.role).toBe('respondent');
@@ -267,10 +267,24 @@ test('pendaftaran demo memakai kode dummy tanpa perlu layanan email', async () =
     email: 'responden-baru@example.com',
     password: 'ContohSandi2468',
   });
-  expect(challenge.demoCode).toBe('123456');
+  expect(challenge.demoCode).toBe('123123');
   const session = await request<Session>('POST', '/auth/otp/verify', 200, {
     challengeId: challenge.challengeId,
-    code: '123456',
+    code: '123123',
   });
   expect(session.account.email).toBe('responden-baru@example.com');
+});
+
+test('akun demo arci.institute masuk dengan kata sandi dan OTP statis', async () => {
+  const challenge = await request<OtpChallenge>('POST', '/login', 202, {
+    email: 'demo@arci.institute',
+    password: 'demo1234',
+  });
+  expect(challenge.demoCode).toBe('123123');
+  const session = await request<Session>('POST', '/auth/otp/verify', 200, {
+    challengeId: challenge.challengeId,
+    code: '123123',
+  });
+  expect(session.account.email).toBe('demo@arci.institute');
+  expect(session.account.profileComplete).toBe(true);
 });

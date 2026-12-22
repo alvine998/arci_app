@@ -25,12 +25,7 @@ export const categoryLabels: Record<Category, string> = {
 export type ProfileField = (typeof profileFields)[number];
 export type SurveyorKind = 'individual' | 'company';
 export type Role = 'respondent' | SurveyorKind;
-export const genders = [
-  'female',
-  'male',
-  'other',
-  'prefer_not_to_say',
-] as const;
+export const genders = ['female', 'male'] as const;
 export type Gender = (typeof genders)[number];
 
 export type OtpChallenge = {

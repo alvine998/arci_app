@@ -4,12 +4,15 @@ import {
   ArrowLeft,
   Check,
   Coins,
+  X,
   type LucideIcon,
 } from 'lucide-react-native';
 import {
   ActivityIndicator,
+  Modal as NativeModal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -177,6 +180,39 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   rewardLabel: { color: colors.ink, fontWeight: '800', fontSize: 12 },
   empty: { padding: 28, alignItems: 'center', gap: 10 },
+  modalContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 520,
+    maxHeight: '80%',
+    backgroundColor: colors.white,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: colors.line,
+    padding: 20,
+    gap: 14,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  modalClose: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.soft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalBody: { gap: 12 },
 });
 
 export function Copy({
@@ -385,6 +421,57 @@ export function Back({
       style={styles.back}
       onPress={onPress}
     />
+  );
+}
+
+export function Modal({
+  visible,
+  title,
+  onClose,
+  children,
+}: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <NativeModal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <View style={styles.modalContainer}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Tutup dialog"
+          onPress={onClose}
+          style={StyleSheet.absoluteFill}
+        />
+        <View
+          accessibilityRole="dialog"
+          accessibilityLabel={title}
+          style={styles.modalCard}
+        >
+          <View style={styles.modalHeader}>
+            <Copy kind="section" style={styles.flex} accessibilityRole="header">
+              {title}
+            </Copy>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Tutup"
+              onPress={onClose}
+              style={styles.modalClose}
+            >
+              <X size={17} color={colors.ink} strokeWidth={2.2} />
+            </Pressable>
+          </View>
+          <ScrollView contentContainerStyle={styles.modalBody}>{children}</ScrollView>
+          <Button label="Tutup" tone="secondary" onPress={onClose} />
+        </View>
+      </View>
+    </NativeModal>
   );
 }
 

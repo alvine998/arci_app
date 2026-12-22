@@ -161952,12 +161952,6 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   }, {
     value: 'male',
     label: 'Laki-laki'
-  }, {
-    value: 'other',
-    label: 'Lainnya'
-  }, {
-    value: 'prefer_not_to_say',
-    label: 'Memilih untuk tidak menyebutkan'
   }];
   function Onboarding({
     account,
@@ -161970,7 +161964,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     var [gender, setGender] = (0, _react.useState)(account.gender);
     var [privacyAccepted, setPrivacyAccepted] = (0, _react.useState)(false);
     var [termsAccepted, setTermsAccepted] = (0, _react.useState)(false);
-    var [expanded, setExpanded] = (0, _react.useState)();
+    var [policy, setPolicy] = (0, _react.useState)();
     var [error, setError] = (0, _react.useState)('');
     var [saving, setSaving] = (0, _react.useState)(false);
     function complete() {
@@ -162044,34 +162038,31 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
         }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
           style: styles.options,
           children: [{
-            policy: require(_dependencyMap[6]).privacyPolicy,
+            document: require(_dependencyMap[6]).privacyPolicy,
             accepted: privacyAccepted,
             toggle: setPrivacyAccepted
           }, {
-            policy: require(_dependencyMap[6]).termsOfUse,
+            document: require(_dependencyMap[6]).termsOfUse,
             accepted: termsAccepted,
             toggle: setTermsAccepted
           }].map(({
-            policy,
+            document,
             accepted,
             toggle
           }) => /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
             style: styles.options,
             children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[7]).Button, {
-              label: expanded === policy.title ? `Tutup ${policy.title}` : `Baca ${policy.title}`,
+              label: `Baca ${document.title}`,
               tone: "plain",
               style: styles.start,
-              onPress: () => setExpanded(current => current === policy.title ? undefined : policy.title)
-            }), expanded === policy.title && policy.paragraphs.map(paragraph => /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[7]).Copy, {
-              kind: "small",
-              children: paragraph
-            }, paragraph)), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[7]).Choice, {
-              label: `Saya menyetujui ${policy.title}`,
+              onPress: () => setPolicy(document)
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[7]).Choice, {
+              label: `Saya menyetujui ${document.title}`,
               selected: accepted,
               checkbox: true,
               onPress: () => toggle(current => !current)
             })]
-          }, policy.title))
+          }, document.title))
         }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[7]).ErrorBox, {
           message: error
         }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[7]).Button, {
@@ -162089,6 +162080,14 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
         onPress: () => {
           onLogout().catch(failure => setError((0, require(_dependencyMap[5]).errorMessage)(failure)));
         }
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[7]).Modal, {
+        visible: Boolean(policy),
+        title: policy?.title ?? '',
+        onClose: () => setPolicy(undefined),
+        children: (policy?.paragraphs ?? []).map(paragraph => /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[7]).Copy, {
+          kind: "small",
+          children: paragraph
+        }, paragraph))
       })]
     });
   }
@@ -162137,6 +162136,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   exports.Empty = Empty;
   exports.ErrorBox = ErrorBox;
   exports.Field = Field;
+  exports.Modal = Modal;
   exports.Panel = Panel;
   exports.Reward = Reward;
   exports.Tile = Tile;
@@ -162343,6 +162343,41 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       padding: 28,
       alignItems: 'center',
       gap: 10
+    },
+    modalContainer: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: 20,
+      backgroundColor: 'rgba(0, 0, 0, 0.5)'
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 520,
+      maxHeight: '80%',
+      backgroundColor: colors.white,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: colors.line,
+      padding: 20,
+      gap: 14
+    },
+    modalHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12
+    },
+    modalClose: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      backgroundColor: colors.soft,
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    modalBody: {
+      gap: 12
     }
   });
   function Copy({
@@ -162539,6 +162574,58 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       tone: "plain",
       style: styles.back,
       onPress: onPress
+    });
+  }
+  function Modal({
+    visible,
+    title,
+    onClose,
+    children
+  }) {
+    return /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Modal, {
+      visible: visible,
+      transparent: true,
+      animationType: "fade",
+      onRequestClose: onClose,
+      children: /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+        style: styles.modalContainer,
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Pressable, {
+          accessibilityRole: "button",
+          accessibilityLabel: "Tutup dialog",
+          onPress: onClose,
+          style: _reactNative.StyleSheet.absoluteFill
+        }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+          accessibilityRole: "dialog",
+          accessibilityLabel: title,
+          style: styles.modalCard,
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+            style: styles.modalHeader,
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(Copy, {
+              kind: "section",
+              style: styles.flex,
+              accessibilityRole: "header",
+              children: title
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Pressable, {
+              accessibilityRole: "button",
+              accessibilityLabel: "Tutup",
+              onPress: onClose,
+              style: styles.modalClose,
+              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[2]).X, {
+                size: 17,
+                color: colors.ink,
+                strokeWidth: 2.2
+              })
+            })]
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.ScrollView, {
+            contentContainerStyle: styles.modalBody,
+            children: children
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(Button, {
+            label: "Tutup",
+            tone: "secondary",
+            onPress: onClose
+          })]
+        })]
+      })
     });
   }
   function dateLabel(date) {
@@ -163161,7 +163248,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     Shopping: 'Belanja',
     Community: 'Komunitas'
   };
-  var genders = exports.genders = ['female', 'male', 'other', 'prefer_not_to_say'];
+  var genders = exports.genders = ['female', 'male'];
   function minutesFor(survey) {
     var questionSeconds = survey.questions.reduce((total, question) => total + (question.type === 'text' ? 45 : 25), 0);
     return Math.max(1, Math.ceil((questionSeconds + survey.fields.length * 10) / 60));

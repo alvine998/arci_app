@@ -1,6 +1,12 @@
 import { POLICY_VERSION } from '../app/policies';
 import type { Gender, Role, Survey } from '../app/domain';
-import { demoMode, demoPassword, demoReviewer } from './config';
+import {
+  demoLoginEmail,
+  demoLoginPassword,
+  demoMode,
+  demoPassword,
+  demoReviewer,
+} from './config';
 import {
   addUser,
   findUserByEmail,
@@ -40,11 +46,13 @@ export async function loadDemoData() {
     return;
   }
   const password = await Bun.password.hash(demoPassword);
+  const institutePassword = await Bun.password.hash(demoLoginPassword);
   const date = '2026-01-05T08:00:00.000Z';
   const profiles: {
     id: string;
     name: string;
     email: string;
+    password?: string;
     role: Role;
     company: string;
     gender: Gender;
@@ -79,7 +87,7 @@ export async function loadDemoData() {
       email: 'pemohon@arci.test',
       role: 'respondent',
       company: '',
-      gender: 'prefer_not_to_say',
+      gender: 'female',
     },
     {
       id: 'demo-peninjau',
@@ -87,13 +95,22 @@ export async function loadDemoData() {
       email: demoReviewer,
       role: 'respondent',
       company: '',
-      gender: 'prefer_not_to_say',
+      gender: 'male',
+    },
+    {
+      id: 'demo-arci-institute',
+      name: 'Demo Arci Institute',
+      email: demoLoginEmail,
+      password: institutePassword,
+      role: 'respondent',
+      company: '',
+      gender: 'male',
     },
   ];
   for (const [index, profile] of profiles.entries()) {
     addUser({
       ...profile,
-      password,
+      password: profile.password ?? password,
       phone: `+6200000000${index}`,
       city: 'Jakarta',
       privacyVersion: POLICY_VERSION,
