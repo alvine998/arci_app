@@ -163554,23 +163554,16 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       });
       return _resend.apply(this, arguments);
     }
-    function google(_x) {
+    function google() {
       return _google.apply(this, arguments);
     }
     function _google() {
-      _google = (0, _asyncToGenerator2.default)(function* (demo) {
-        setBusy(demo ? 'demo' : 'google');
+      _google = (0, _asyncToGenerator2.default)(function* () {
+        setBusy('google');
         setError('');
         var controller = new AbortController();
         googleAbort.current = controller;
         try {
-          if (demo) {
-            receiveChallenge(yield (0, require(_dependencyMap[6]).api)('/auth/google/demo', {
-              method: 'POST',
-              signal: controller.signal
-            }));
-            return;
-          }
           var popup = (0, require(_dependencyMap[8]).prepareGoogleWindow)();
           externalWindow.current = popup;
           var run = yield (0, require(_dependencyMap[6]).api)('/auth/google/start', {
@@ -163629,8 +163622,8 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
             kind: "title",
             accessibilityRole: "header",
             children: "Verifikasi OTP"
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Copy, {
-            children: challenge.demoCode ? `Gunakan kode demo ${challenge.demoCode} untuk melanjutkan.` : `Masukkan 6 digit kode yang dikirim ke ${challenge.emailHint}.`
+          }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[9]).Copy, {
+            children: ["Masukkan 6 digit kode yang dikirim ke ", challenge.emailHint, "."]
           })]
         }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[9]).Panel, {
           style: styles.form,
@@ -163676,36 +163669,27 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
         })]
       }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[9]).Panel, {
         style: styles.form,
-        children: [authOptions.data?.demo ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Button, {
-          label: "Coba alur Google demo",
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Button, {
+          label: "Masuk dengan Google",
           icon: require(_dependencyMap[5]).Globe,
-          tone: "soft",
-          onPress: () => google(true),
-          busy: busy === 'demo',
-          disabled: Boolean(busy && busy !== 'demo')
-        }) : /*#__PURE__*/(0, _jsxRuntime.jsxs)(_jsxRuntime.Fragment, {
-          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Button, {
-            label: "Masuk dengan Google",
-            icon: require(_dependencyMap[5]).Globe,
-            tone: "secondary",
-            onPress: () => google(false),
-            busy: busy === 'google',
-            disabled: !authOptions.data?.google || Boolean(busy && busy !== 'google')
-          }), busy === 'google' ? /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
-            style: styles.googleWait,
-            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Copy, {
-              kind: "small",
-              children: "Selesaikan verifikasi di Google, lalu kembali ke Arci."
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Button, {
-              label: "Batalkan masuk Google",
-              tone: "plain",
-              onPress: () => googleAbort.current?.abort()
-            })]
-          }) : authOptions.data && !authOptions.data.google ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Copy, {
+          tone: "secondary",
+          onPress: google,
+          busy: busy === 'google',
+          disabled: !authOptions.data?.google || Boolean(busy && busy !== 'google')
+        }), busy === 'google' ? /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+          style: styles.googleWait,
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Copy, {
             kind: "small",
-            children: "Masuk Google belum tersedia di server ini."
-          }) : null]
-        }), signingUp && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Field, {
+            children: "Selesaikan verifikasi di Google, lalu kembali ke Arci."
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Button, {
+            label: "Batalkan masuk Google",
+            tone: "plain",
+            onPress: () => googleAbort.current?.abort()
+          })]
+        }) : authOptions.data && !authOptions.data.google ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Copy, {
+          kind: "small",
+          children: "Masuk Google belum tersedia di server ini."
+        }) : null, signingUp && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[9]).Field, {
           label: "Nama lengkap",
           value: name,
           maxLength: 80,

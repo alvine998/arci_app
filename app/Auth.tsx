@@ -32,7 +32,7 @@ export const roles = [
 export type Session = { token: string; account: Account };
 export type AuthMode = 'login' | 'register';
 
-const options = () => api<{ google: boolean; demo: boolean }>('/auth/options');
+const options = () => api<{ google: boolean }>('/auth/options');
 
 export function Auth({
   initialMode,
@@ -53,7 +53,7 @@ export function Auth({
   const [now, setNow] = useState(Date.now());
   const [error, setError] = useState('');
   const [busy, setBusy] = useState<
-    'credentials' | 'otp' | 'resend' | 'google' | 'demo'
+    'credentials' | 'otp' | 'resend' | 'google'
   >();
   const googleAbort = useRef<AbortController | undefined>(undefined);
   const externalWindow = useRef<
@@ -162,21 +162,12 @@ export function Auth({
     }
   }
 
-  async function google(demo: boolean) {
-    setBusy(demo ? 'demo' : 'google');
+  async function google() {
+    setBusy('google');
     setError('');
     const controller = new AbortController();
     googleAbort.current = controller;
     try {
-      if (demo) {
-        receiveChallenge(
-          await api<OtpChallenge>('/auth/google/demo', {
-            method: 'POST',
-            signal: controller.signal,
-          }),
-        );
-        return;
-      }
       const popup = prepareGoogleWindow();
       externalWindow.current = popup;
       const run = await api<GoogleStart>('/auth/google/start', {
@@ -231,9 +222,7 @@ export function Auth({
             Verifikasi OTP
           </Copy>
           <Copy>
-            {challenge.demoCode
-              ? `Gunakan kode demo ${challenge.demoCode} untuk melanjutkan.`
-              : `Masukkan 6 digit kode yang dikirim ke ${challenge.emailHint}.`}
+            Masukkan 6 digit kode yang dikirim ke {challenge.emailHint}.
           </Copy>
         </View>
         <Panel style={styles.form}>
@@ -287,45 +276,32 @@ export function Auth({
         </Copy>
       </View>
       <Panel style={styles.form}>
-        {authOptions.data?.demo ? (
-          <Button
-            label="Coba alur Google demo"
-            icon={Globe}
-            tone="soft"
-            onPress={() => google(true)}
-            busy={busy === 'demo'}
-            disabled={Boolean(busy && busy !== 'demo')}
-          />
-        ) : (
-          <>
+        <Button
+          label="Masuk dengan Google"
+          icon={Globe}
+          tone="secondary"
+          onPress={google}
+          busy={busy === 'google'}
+          disabled={
+            !authOptions.data?.google || Boolean(busy && busy !== 'google')
+          }
+        />
+        {busy === 'google' ? (
+          <View style={styles.googleWait}>
+            <Copy kind="small">
+              Selesaikan verifikasi di Google, lalu kembali ke Arci.
+            </Copy>
             <Button
-              label="Masuk dengan Google"
-              icon={Globe}
-              tone="secondary"
-              onPress={() => google(false)}
-              busy={busy === 'google'}
-              disabled={
-                !authOptions.data?.google || Boolean(busy && busy !== 'google')
-              }
+              label="Batalkan masuk Google"
+              tone="plain"
+              onPress={() => googleAbort.current?.abort()}
             />
-            {busy === 'google' ? (
-              <View style={styles.googleWait}>
-                <Copy kind="small">
-                  Selesaikan verifikasi di Google, lalu kembali ke Arci.
-                </Copy>
-                <Button
-                  label="Batalkan masuk Google"
-                  tone="plain"
-                  onPress={() => googleAbort.current?.abort()}
-                />
-              </View>
-            ) : authOptions.data && !authOptions.data.google ? (
-              <Copy kind="small">
-                Masuk Google belum tersedia di server ini.
-              </Copy>
-            ) : null}
-          </>
-        )}
+          </View>
+        ) : authOptions.data && !authOptions.data.google ? (
+          <Copy kind="small">
+            Masuk Google belum tersedia di server ini.
+          </Copy>
+        ) : null}
         {signingUp && (
           <Field
             label="Nama lengkap"

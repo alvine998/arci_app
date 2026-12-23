@@ -1,6 +1,6 @@
 # Arci
 
-Arci adalah aplikasi survei dan jajak pendapat bertema terang untuk iOS, Android, serta peramban ponsel dan komputer. Antarmuka React Native terhubung ke API Bun yang menggunakan data dummy di memori.
+Arci adalah aplikasi survei dan jajak pendapat bertema terang untuk iOS, Android, serta peramban ponsel dan komputer. Antarmuka React Native terhubung ke API Bun.
 
 ## Menjalankan aplikasi secara lokal
 
@@ -11,7 +11,7 @@ bun install --frozen-lockfile
 bun run start
 ```
 
-Buka [localhost:3000](http://localhost:3000). Setiap kali dimulai, server memuat akun, survei, jawaban, poin, dan pengajuan contoh. Mode ini bekerja tanpa basis data atau layanan email. Perubahan selama pengujian hanya ada di memori dan hilang saat server dimulai ulang.
+Buka [localhost:3000](http://localhost:3000).
 
 ## Menjalankan aplikasi di simulator atau emulator
 
@@ -51,26 +51,9 @@ Biarkan `bun run start` berjalan agar aplikasi dapat memuat data. Emulator Andro
 
 ### Konfigurasi Google dan pengiriman email opsional
 
-Mode dummy aktif secara bawaan. Untuk mencoba autentikasi sungguhan, salin `.env.example` ke `.env` dan set `ARCI_DEMO=0`. Data akun dan survei tetap berada di memori, sehingga mode ini cocok untuk pengujian. Siapkan akun OAuth tipe Web application dari Google Cloud Console, lalu isi `ARCI_GOOGLE_CLIENT_ID`, `ARCI_GOOGLE_CLIENT_SECRET` dan `ARCI_GOOGLE_REDIRECT_URI`. Daftarkan URI callback yang sama persis di Google Cloud Console. Untuk server yang dihosting, gunakan alamat HTTPS seperti `https://arci.example.com/api/auth/google/callback`. Arci membuka halaman masuk Google melalui browser. [Panduan Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
+Salin `.env.example` ke `.env` untuk mengonfigurasi autentikasi sungguhan. Siapkan akun OAuth tipe Web application dari Google Cloud Console, lalu isi `ARCI_GOOGLE_CLIENT_ID`, `ARCI_GOOGLE_CLIENT_SECRET` dan `ARCI_GOOGLE_REDIRECT_URI`. Daftarkan URI callback yang sama persis di Google Cloud Console. Untuk server yang dihosting, gunakan alamat HTTPS seperti `https://arci.example.com/api/auth/google/callback`. Arci membuka halaman masuk Google melalui browser. [Panduan Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect)
 
 Isi `ARCI_SMTP_URL` dan `ARCI_OTP_FROM` untuk mengirim OTP melalui email. Contoh format URL adalah `smtps://nama-pengguna:kata-sandi@smtp.example.com:465`. Atur `ARCI_OTP_SECRET` dengan nilai acak jika diperlukan untuk pengujian. Kode dan sesi hanya berlaku selama proses API yang menerbitkannya berjalan. Isi `ARCI_REVIEWER_EMAILS` dengan email peninjau yang dipisahkan koma. Peninjau masuk melalui OTP dan dapat membuka antrean pengajuan dari Profil.
-
-### Data dummy
-
-Demo tersedia langsung melalui `bun run start` di [localhost:3000](http://localhost:3000). `bun run demo` menjalankan demo yang sama di [localhost:3001](http://localhost:3001). Kedua proses memiliki data dummy masing-masing. Untuk emulator Android, gunakan `http://10.0.2.2:3000` atau `http://10.0.2.2:3001`. Di ponsel pada jaringan yang sama, gunakan alamat IP lokal komputer dengan port server yang dipilih.
-
-Gunakan OTP `123123` untuk semua akun demo. Akun di bawah ini memakai kata sandi `ContohArci2468`, kecuali `demo@arci.institute` yang memakai `demo1234`. Anda juga bisa mendaftar dengan alamat email fiktif lain. Mode demo tidak mengirim email.
-
-| Email                    | Peran dan data contoh                              |
-| ------------------------ | -------------------------------------------------- |
-| `demo@arci.institute`    | Responden demo (kata sandi `demo1234`)             |
-| `responden@arci.test`    | Responden dengan riwayat 125 poin                  |
-| `individu@arci.test`     | Pembuat survei individu yang sudah disetujui       |
-| `perusahaan@arci.test`   | Pembuat survei perusahaan dengan survei contoh     |
-| `pemohon@arci.test`      | Responden dengan pengajuan yang menunggu keputusan |
-| `peninjau@arci.test`     | Peninjau pengajuan                                 |
-
-Tombol **Coba alur Google demo** menyimulasikan hasil masuk Google untuk akun `google@arci.test`. Gunakan OTP `123123`, lalu lengkapi profil dan persetujuan saat pertama masuk.
 
 ## Pemeriksaan dan pengujian
 
