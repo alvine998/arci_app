@@ -120,3 +120,92 @@ export function minutesFor(survey: Survey) {
     Math.ceil((questionSeconds + survey.fields.length * 10) / 60),
   );
 }
+
+export const rewardCategories = [
+  'Voucher',
+  'E-Wallet',
+  'Pulsa',
+  'Merchandise',
+  'Donation',
+] as const;
+
+export type RewardCategory = (typeof rewardCategories)[number];
+
+export const rewardCategoryLabels: Record<RewardCategory, string> = {
+  Voucher: 'Voucher',
+  'E-Wallet': 'E-Wallet',
+  Pulsa: 'Pulsa',
+  Merchandise: 'Merchandise',
+  Donation: 'Donasi',
+};
+
+export type RewardRuleType =
+  | 'min_points'
+  | 'min_surveys'
+  | 'max_redemptions_per_day'
+  | 'max_redemptions_per_reward'
+  | 'cooldown_hours'
+  | 'general';
+
+export type RewardItem = {
+  id: string;
+  title: string;
+  description: string;
+  category: RewardCategory;
+  pointsCost: number;
+  stock: number | null;
+  imageUrl: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RewardRule = {
+  id: string;
+  title: string;
+  description: string;
+  ruleType: RewardRuleType;
+  threshold: number | null;
+  active: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RedemptionStatus = 'pending' | 'fulfilled' | 'rejected';
+
+export type RewardRedemption = {
+  id: string;
+  userId: string;
+  rewardId: string | null;
+  rewardTitle: string;
+  rewardCategory: RewardCategory;
+  pointsSpent: number;
+  note: string;
+  status: RedemptionStatus;
+  adminNote: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type RedeemResponse = {
+  redemption: RewardRedemption;
+  balance: number;
+  reward: RewardItem;
+};
+
+export function calculateBalance(
+  entries: Activity,
+  redemptions: RewardRedemption[],
+) {
+  const earned = entries.reduce((sum, item) => sum + item.points, 0);
+  const spent = redemptions.reduce(
+    (sum, item) => (item.status === 'rejected' ? sum : sum + item.pointsSpent),
+    0,
+  );
+  return {
+    earned,
+    spent,
+    available: earned - spent,
+  };
+}

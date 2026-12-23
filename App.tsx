@@ -36,7 +36,15 @@ import { api, errorMessage, onSessionExpired, RequestError } from './app/api';
 import { Auth, type AuthMode, type Session } from './app/Auth';
 import { getSessionKey, restoreServerOrigin } from './app/connection';
 import { Discover } from './app/Discover';
-import type { Account, Activity, Survey } from './app/domain';
+import {
+  calculateBalance,
+  type Account,
+  type Activity,
+  type RewardItem,
+  type RewardRedemption,
+  type RewardRule,
+  type Survey,
+} from './app/domain';
 import { Participate } from './app/Participate';
 import { Onboarding } from './app/Onboarding';
 import {
@@ -45,6 +53,7 @@ import {
   secondaryLogo,
   tokenStorage,
 } from './app/platform';
+import { RewardsPage } from './app/Rewards';
 import { ServerSettings } from './app/ServerSettings';
 import { CreateSurvey, Results, Studio } from './app/Studio';
 import { ReviewApplications, Surveyor } from './app/Surveyor';
@@ -77,6 +86,8 @@ const profileTab = {
   icon: UserRound,
 } as const;
 const loadCatalog = () => api<Survey[]>('/surveys');
+const loadRewards = () => api<RewardItem[]>('/rewards');
+const loadRewardRules = () => api<RewardRule[]>('/reward-rules');
 
 // The login screen can be opened from a route that needs a session (for
 // example the Profil tab or "Buat survei"). Cancelling login must not return
@@ -200,12 +211,21 @@ function AppContent() {
   }, [bootRevision]);
 
   const catalog = useRemote(restoring ? null : loadCatalog);
+  const rewardsCatalog = useRemote(restoring ? null : loadRewards);
+  const rewardRules = useRemote(restoring ? null : loadRewardRules);
   const loadActivity = useCallback(
     () => api<Activity>('/activity', { token }),
     [token],
   );
   const activity = useRemote(
     token && !needsProfile && !restoring ? loadActivity : null,
+  );
+  const loadRedemptions = useCallback(
+    () => api<RewardRedemption[]>('/rewards/redemptions', { token }),
+    [token],
+  );
+  const redemptions = useRemote(
+    token && !needsProfile && !restoring ? loadRedemptions : null,
   );
 
   const scrollToTop = useCallback(
@@ -248,6 +268,13 @@ function AppContent() {
     if (name === 'activity' || name === 'rewards') {
       activity.reload();
     }
+    if (name === 'rewards') {
+      rewardsCatalog.reload();
+      rewardRules.reload();
+      if (token && !needsProfile) {
+        redemptions.reload();
+      }
+    }
     change({ name });
   }
   function signIn(back: Route, mode: AuthMode = 'login') {
@@ -279,7 +306,10 @@ function AppContent() {
     setStorageNotice('');
     setRestoring(true);
     activity.setData(undefined);
+    redemptions.setData(undefined);
     catalog.setData(undefined);
+    rewardsCatalog.reload();
+    rewardRules.reload();
     setBootRevision(revision => revision + 1);
     change({ name: 'explore' });
   }
@@ -302,6 +332,7 @@ function AppContent() {
     setSession(undefined);
     setStorageNotice('');
     activity.setData(undefined);
+    redemptions.setData(undefined);
     catalog.reload();
     change({ name: 'explore' });
   }
@@ -342,6 +373,8 @@ function AppContent() {
   }
 
   const entries = session ? activity.data ?? [] : [];
+  const redemptionItems = session ? redemptions.data ?? [] : [];
+  const { available } = calculateBalance(entries, redemptionItems);
   let content;
   if (session && needsProfile && route.name !== 'server') {
     content = (
@@ -363,6 +396,7 @@ function AppContent() {
           <Discover
             surveys={catalog.data ?? []}
             activity={entries}
+            balance={available}
             signedIn={Boolean(session)}
             compact={compact}
             wide={wide}
@@ -432,10 +466,55 @@ function AppContent() {
         );
         break;
       case 'rewards':
+        content = (
+          <RewardsPage
+            signedIn={Boolean(session)}
+            token={token}
+            rewards={rewardsCatalog.data ?? []}
+            rules={rewardRules.data ?? []}
+            entries={entries}
+            redemptions={redemptionItems}
+            loading={
+              rewardsCatalog.loading ||
+              rewardRules.loading ||
+              (Boolean(session) && (activity.loading || redemptions.loading))
+            }
+            error={
+              rewardsCatalog.error ||
+              rewardRules.error ||
+              (session ? activity.error || redemptions.error : '')
+            }
+            onRetry={() => {
+              rewardsCatalog.reload();
+              rewardRules.reload();
+              if (session) {
+                activity.reload();
+                redemptions.reload();
+              }
+            }}
+            onExplore={() => navigate('explore')}
+            onSignIn={() => signIn(route)}
+            onRedeemed={result => {
+              redemptions.setData(current => [
+                result.redemption,
+                ...(current ?? []),
+              ]);
+              rewardsCatalog.setData(current =>
+                (current ?? []).map(item =>
+                  item.id === result.reward.id ? result.reward : item,
+                ),
+              );
+              rewardsCatalog.reload();
+              redemptions.reload();
+              activity.reload();
+            }}
+          />
+        );
+        break;
       case 'activity':
         content = (
           <ActivityPage
-            rewards={route.name === 'rewards'}
+            rewards={false}
             signedIn={Boolean(session)}
             entries={entries}
             loading={activity.loading}

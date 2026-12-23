@@ -139,6 +139,7 @@ function SurveyCard({
 export function Discover({
   surveys,
   activity,
+  balance: balanceProp,
   signedIn,
   wide,
   compact,
@@ -155,6 +156,7 @@ export function Discover({
 }: {
   surveys: Survey[];
   activity: Activity;
+  balance?: number;
   signedIn: boolean;
   wide: boolean;
   compact: boolean;
@@ -185,7 +187,8 @@ export function Discover({
       (filter === 'polls' ? quickPoll(survey) : survey.category === filter),
   );
   const completed = new Set(activity.map(entry => entry.surveyId));
-  const balance = activity.reduce((value, entry) => value + entry.points, 0);
+  const balance =
+    balanceProp ?? activity.reduce((value, entry) => value + entry.points, 0);
   const filterChips = filters.map(item => (
     <Pressable
       accessibilityRole="button"
