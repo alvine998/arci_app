@@ -817,7 +817,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
    */
 
   _reactNative.AppRegistry.registerComponent(require(_dependencyMap[3]).name, () => _App.default);
-},0,[1,3,492,2832]);
+},0,[1,3,492,2833]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   'use strict';
   'use client';
@@ -42162,6 +42162,8 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     icon: require(_dependencyMap[5]).UserRound
   };
   var loadCatalog = () => (0, require(_dependencyMap[6]).api)('/surveys');
+  var loadRewards = () => (0, require(_dependencyMap[6]).api)('/rewards');
+  var loadRewardRules = () => (0, require(_dependencyMap[6]).api)('/reward-rules');
 
   // The login screen can be opened from a route that needs a session (for
   // example the Profil tab or "Buat survei"). Cancelling login must not return
@@ -42284,10 +42286,16 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       };
     }, [bootRevision]);
     var catalog = (0, require(_dependencyMap[10]).useRemote)(restoring ? null : loadCatalog);
+    var rewardsCatalog = (0, require(_dependencyMap[10]).useRemote)(restoring ? null : loadRewards);
+    var rewardRules = (0, require(_dependencyMap[10]).useRemote)(restoring ? null : loadRewardRules);
     var loadActivity = (0, _react.useCallback)(() => (0, require(_dependencyMap[6]).api)('/activity', {
       token
     }), [token]);
     var activity = (0, require(_dependencyMap[10]).useRemote)(token && !needsProfile && !restoring ? loadActivity : null);
+    var loadRedemptions = (0, _react.useCallback)(() => (0, require(_dependencyMap[6]).api)('/rewards/redemptions', {
+      token
+    }), [token]);
+    var redemptions = (0, require(_dependencyMap[10]).useRemote)(token && !needsProfile && !restoring ? loadRedemptions : null);
     var scrollToTop = (0, _react.useCallback)(() => scroll.current?.scrollTo({
       y: 0,
       animated: false
@@ -42330,6 +42338,13 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       }
       if (name === 'activity' || name === 'rewards') {
         activity.reload();
+      }
+      if (name === 'rewards') {
+        rewardsCatalog.reload();
+        rewardRules.reload();
+        if (token && !needsProfile) {
+          redemptions.reload();
+        }
       }
       change({
         name
@@ -42388,7 +42403,10 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       setStorageNotice('');
       setRestoring(true);
       activity.setData(undefined);
+      redemptions.setData(undefined);
       catalog.setData(undefined);
+      rewardsCatalog.reload();
+      rewardRules.reload();
       setBootRevision(revision => revision + 1);
       change({
         name: 'explore'
@@ -42426,6 +42444,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
         setSession(undefined);
         setStorageNotice('');
         activity.setData(undefined);
+        redemptions.setData(undefined);
         catalog.reload();
         change({
           name: 'explore'
@@ -42459,9 +42478,13 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       return /*#__PURE__*/(0, _jsxRuntime.jsx)(SplashScreen, {});
     }
     var entries = session ? activity.data ?? [] : [];
+    var redemptionItems = session ? redemptions.data ?? [] : [];
+    var {
+      available
+    } = (0, require(_dependencyMap[11]).calculateBalance)(entries, redemptionItems);
     var content;
     if (session && needsProfile && route.name !== 'server') {
-      content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[11]).Onboarding, {
+      content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[12]).Onboarding, {
         account: session.account,
         token: session.token,
         onComplete: account => {
@@ -42473,9 +42496,10 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     } else {
       switch (route.name) {
         case 'explore':
-          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[12]).Discover, {
+          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[13]).Discover, {
             surveys: catalog.data ?? [],
             activity: entries,
+            balance: available,
             signedIn: Boolean(session),
             compact: compact,
             wide: wide,
@@ -42503,25 +42527,25 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           });
           break;
         case 'guide':
-          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[13]).UserGuide, {
+          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[14]).UserGuide, {
             onBack: () => navigate(route.back)
           });
           break;
         case 'auth':
-          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[14]).Auth, {
+          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[15]).Auth, {
             initialMode: route.mode,
             onSuccess: next => signedIn(next, route.back),
             onBack: () => change(safeBack(route.back, Boolean(session)))
           }, route.mode);
           break;
         case 'server':
-          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[15]).ServerSettings, {
+          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[16]).ServerSettings, {
             onBack: () => change(route.back),
             onConnect: switchServer
           });
           break;
         case 'survey':
-          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[16]).Participate, {
+          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[17]).Participate, {
             survey: route.survey,
             token: token,
             account: session?.account,
@@ -42537,9 +42561,37 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           }, route.survey.id);
           break;
         case 'rewards':
+          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[18]).RewardsPage, {
+            signedIn: Boolean(session),
+            token: token,
+            rewards: rewardsCatalog.data ?? [],
+            rules: rewardRules.data ?? [],
+            entries: entries,
+            redemptions: redemptionItems,
+            loading: rewardsCatalog.loading || rewardRules.loading || Boolean(session) && (activity.loading || redemptions.loading),
+            error: rewardsCatalog.error || rewardRules.error || (session ? activity.error || redemptions.error : ''),
+            onRetry: () => {
+              rewardsCatalog.reload();
+              rewardRules.reload();
+              if (session) {
+                activity.reload();
+                redemptions.reload();
+              }
+            },
+            onExplore: () => navigate('explore'),
+            onSignIn: () => signIn(route),
+            onRedeemed: result => {
+              redemptions.setData(current => [result.redemption, ...(current ?? [])]);
+              rewardsCatalog.setData(current => (current ?? []).map(item => item.id === result.reward.id ? result.reward : item));
+              rewardsCatalog.reload();
+              redemptions.reload();
+              activity.reload();
+            }
+          });
+          break;
         case 'activity':
-          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[17]).ActivityPage, {
-            rewards: route.name === 'rewards',
+          content = /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[19]).ActivityPage, {
+            rewards: false,
             signedIn: Boolean(session),
             entries: entries,
             loading: activity.loading,
@@ -42550,7 +42602,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           });
           break;
         case 'apply':
-          content = session && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[18]).Surveyor, {
+          content = session && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).Surveyor, {
             account: session.account,
             token: session.token,
             onBack: () => navigate('profile'),
@@ -42558,14 +42610,14 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           });
           break;
         case 'review':
-          content = session && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[18]).ReviewApplications, {
+          content = session && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).ReviewApplications, {
             account: session.account,
             token: session.token,
             onBack: () => navigate('profile')
           });
           break;
         case 'studio':
-          content = session && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[19]).Studio, {
+          content = session && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[21]).Studio, {
             token: session.token,
             account: session.account,
             onNew: () => change({
@@ -42578,7 +42630,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           });
           break;
         case 'create':
-          content = token && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[19]).CreateSurvey, {
+          content = token && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[21]).CreateSurvey, {
             token: token,
             onBack: () => navigate('studio'),
             onPublished: survey => change({
@@ -42588,14 +42640,14 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           });
           break;
         case 'results':
-          content = token && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[19]).Results, {
+          content = token && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[21]).Results, {
             id: route.id,
             token: token,
             onBack: () => navigate('studio')
           });
           break;
         case 'profile':
-          content = session && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[17]).Profile, {
+          content = session && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[19]).Profile, {
             account: session.account,
             token: session.token,
             onUpdate: updateAccount,
@@ -42664,9 +42716,9 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
               }],
               children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(Icon, {
                 size: 17,
-                color: selected === name ? require(_dependencyMap[20]).colors.brand : require(_dependencyMap[20]).colors.faint,
+                color: selected === name ? require(_dependencyMap[22]).colors.brand : require(_dependencyMap[22]).colors.faint,
                 strokeWidth: 2
-              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).Copy, {
+              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).Copy, {
                 kind: "label",
                 style: selected === name ? styles.tabSelected : styles.tabLabel,
                 children: label
@@ -42674,7 +42726,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
             }, name))
           }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
             style: styles.headerEnd,
-            children: [compact && !session && route.name === 'explore' && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).Button, {
+            children: [compact && !session && route.name === 'explore' && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).Button, {
               label: "Buat survei",
               tone: "plain",
               style: styles.signIn,
@@ -42684,12 +42736,12 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
               accessibilityRole: "button",
               onPress: () => navigate('profile'),
               style: styles.avatar,
-              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).Copy, {
+              children: /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).Copy, {
                 kind: "label",
                 style: styles.tabSelected,
                 children: initials
               })
-            }) : route.name !== 'auth' && route.name !== 'server' && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).Button, {
+            }) : route.name !== 'auth' && route.name !== 'server' && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).Button, {
               label: "Masuk",
               icon: width < 360 ? undefined : require(_dependencyMap[5]).UserRound,
               tone: "secondary",
@@ -42712,21 +42764,21 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
           }],
           children: [Boolean(restoreError) && /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
             style: styles.notice,
-            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).ErrorBox, {
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).ErrorBox, {
               message: restoreError
-            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).Button, {
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).Button, {
               label: "Coba sesi lagi",
               tone: "secondary",
               onPress: () => setBootRevision(revision => revision + 1)
-            }), require(_dependencyMap[7]).canConfigureServer && route.name !== 'server' && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).Button, {
+            }), require(_dependencyMap[7]).canConfigureServer && route.name !== 'server' && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).Button, {
               label: "Pengaturan server",
               icon: require(_dependencyMap[5]).Server,
               tone: "plain",
               onPress: openServerSettings
             })]
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).ErrorBox, {
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).ErrorBox, {
             message: storageNotice
-          }), content, require(_dependencyMap[7]).canConfigureServer && (route.name === 'auth' || route.name === 'profile' || needsProfile && route.name !== 'server') && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).Button, {
+          }), content, require(_dependencyMap[7]).canConfigureServer && (route.name === 'auth' || route.name === 'profile' || needsProfile && route.name !== 'server') && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).Button, {
             label: "Pengaturan server",
             icon: require(_dependencyMap[5]).Server,
             tone: "plain",
@@ -42754,10 +42806,10 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
             style: [styles.iconHolder, selected === name && styles.topActive],
             children: /*#__PURE__*/(0, _jsxRuntime.jsx)(Icon, {
               size: 21,
-              color: selected === name ? require(_dependencyMap[20]).colors.brand : require(_dependencyMap[20]).colors.faint,
+              color: selected === name ? require(_dependencyMap[22]).colors.brand : require(_dependencyMap[22]).colors.faint,
               strokeWidth: 2
             })
-          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[20]).Copy, {
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[22]).Copy, {
             kind: "label",
             style: [styles.mobileLabel, selected === name ? styles.tabSelected : styles.tabLabel],
             children: label
@@ -42776,12 +42828,12 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   var styles = _reactNative.StyleSheet.create({
     app: {
       flex: 1,
-      backgroundColor: require(_dependencyMap[20]).colors.page
+      backgroundColor: require(_dependencyMap[22]).colors.page
     },
     header: {
-      backgroundColor: require(_dependencyMap[20]).colors.white,
+      backgroundColor: require(_dependencyMap[22]).colors.white,
       borderBottomWidth: 1,
-      borderColor: require(_dependencyMap[20]).colors.line,
+      borderColor: require(_dependencyMap[22]).colors.line,
       zIndex: 2
     },
     headerInner: {
@@ -42799,7 +42851,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     },
     splash: {
       flex: 1,
-      backgroundColor: require(_dependencyMap[20]).colors.white,
+      backgroundColor: require(_dependencyMap[22]).colors.white,
       alignItems: 'center',
       justifyContent: 'center',
       overflow: 'hidden'
@@ -42816,13 +42868,13 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       height: 4,
       borderRadius: 2,
       overflow: 'hidden',
-      backgroundColor: require(_dependencyMap[20]).colors.line
+      backgroundColor: require(_dependencyMap[22]).colors.line
     },
     splashBar: {
       width: 60,
       height: 4,
       borderRadius: 2,
-      backgroundColor: require(_dependencyMap[20]).colors.ink
+      backgroundColor: require(_dependencyMap[22]).colors.ink
     },
     brand: {
       width: 54,
@@ -42849,14 +42901,14 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       paddingHorizontal: 11
     },
     topActive: {
-      backgroundColor: require(_dependencyMap[20]).colors.soft
+      backgroundColor: require(_dependencyMap[22]).colors.soft
     },
     tabSelected: {
-      color: require(_dependencyMap[20]).colors.brandDark,
+      color: require(_dependencyMap[22]).colors.brandDark,
       fontWeight: '800'
     },
     tabLabel: {
-      color: require(_dependencyMap[20]).colors.muted
+      color: require(_dependencyMap[22]).colors.muted
     },
     headerEnd: {
       minWidth: 91,
@@ -42876,10 +42928,10 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: 22,
-      backgroundColor: require(_dependencyMap[20]).colors.soft
+      backgroundColor: require(_dependencyMap[22]).colors.soft
     },
     guide: {
-      backgroundColor: require(_dependencyMap[20]).colors.white
+      backgroundColor: require(_dependencyMap[22]).colors.white
     },
     scroll: {
       flex: 1,
@@ -42898,10 +42950,10 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       paddingTop: 22
     },
     bottomNav: {
-      backgroundColor: require(_dependencyMap[20]).colors.white,
+      backgroundColor: require(_dependencyMap[22]).colors.white,
       flexDirection: 'row',
       borderTopWidth: 1,
-      borderColor: require(_dependencyMap[20]).colors.line,
+      borderColor: require(_dependencyMap[22]).colors.line,
       paddingTop: 5,
       paddingHorizontal: 10
     },
@@ -42935,7 +42987,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       marginBottom: 14
     }
   });
-},492,[3,345,50,1,193,493,2803,2805,2810,2804,2819,2820,2823,2825,2826,2827,2828,2829,2830,2831,2822]);
+},492,[3,345,50,1,193,493,2803,2805,2810,2804,2819,2820,2821,2824,2825,2826,2827,2828,2829,2830,2831,2832,2823]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -161941,6 +161993,51 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   Object.defineProperty(exports, "__esModule", {
     value: true
   });
+  exports.calculateBalance = calculateBalance;
+  exports.genders = exports.categoryLabels = exports.categories = undefined;
+  exports.minutesFor = minutesFor;
+  exports.rewardCategoryLabels = exports.rewardCategories = exports.profileLabels = exports.profileFields = undefined;
+  var categories = exports.categories = ['Lifestyle', 'Technology', 'Food & Drink', 'Shopping', 'Community'];
+  var profileFields = exports.profileFields = ['name', 'email', 'city'];
+  var profileLabels = exports.profileLabels = {
+    name: 'Nama lengkap',
+    email: 'Alamat email',
+    city: 'Kota'
+  };
+  var categoryLabels = exports.categoryLabels = {
+    Lifestyle: 'Gaya hidup',
+    Technology: 'Teknologi',
+    'Food & Drink': 'Makanan dan minuman',
+    Shopping: 'Belanja',
+    Community: 'Komunitas'
+  };
+  var genders = exports.genders = ['female', 'male'];
+  function minutesFor(survey) {
+    var questionSeconds = survey.questions.reduce((total, question) => total + (question.type === 'text' ? 45 : 25), 0);
+    return Math.max(1, Math.ceil((questionSeconds + survey.fields.length * 10) / 60));
+  }
+  var rewardCategories = exports.rewardCategories = ['Voucher', 'E-Wallet', 'Pulsa', 'Merchandise', 'Donation'];
+  var rewardCategoryLabels = exports.rewardCategoryLabels = {
+    Voucher: 'Voucher',
+    'E-Wallet': 'E-Wallet',
+    Pulsa: 'Pulsa',
+    Merchandise: 'Merchandise',
+    Donation: 'Donasi'
+  };
+  function calculateBalance(entries, redemptions) {
+    var earned = entries.reduce((sum, item) => sum + item.points, 0);
+    var spent = redemptions.reduce((sum, item) => item.status === 'rejected' ? sum : sum + item.pointsSpent, 0);
+    return {
+      earned,
+      spent,
+      available: earned - spent
+    };
+  }
+},2820);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
+  Object.defineProperty(exports, "__esModule", {
+    value: true
+  });
   exports.Onboarding = Onboarding;
   var _asyncToGenerator2 = require(_dependencyMap[0]).default(require(_dependencyMap[1]));
   var _react = require(_dependencyMap[2]);
@@ -162109,7 +162206,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       alignSelf: 'flex-start'
     }
   });
-},2820,[3,345,50,1,193,2803,2821,2822,493]);
+},2821,[3,345,50,1,193,2803,2822,2823,493]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -162124,7 +162221,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     title: 'Syarat dan Ketentuan',
     paragraphs: ['Berikan informasi yang benar dan jaga kerahasiaan kode masuk Anda. Gunakan akun sendiri saat menjawab atau membuat survei.', 'Poin diberikan satu kali untuk setiap survei yang diselesaikan. Saldo poin digunakan di Arci dan tidak dapat ditarik sebagai uang.', 'Akses pembuat survei tersedia setelah pengajuan disetujui. Pembuat survei bertanggung jawab atas isi survei dan penggunaan jawaban serta data profil yang dibagikan responden.', 'Jangan meminta kata sandi, kode masuk, atau informasi yang tidak diperlukan untuk tujuan survei.']
   };
-},2821);
+},2822);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -162635,7 +162732,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       year: 'numeric'
     });
   }
-},2822,[1,193,493]);
+},2823,[1,193,493]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -162732,6 +162829,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
   function Discover({
     surveys,
     activity,
+    balance: balanceProp,
     signedIn,
     wide,
     compact,
@@ -162750,7 +162848,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
     var filters = ['all', 'polls', ...require(_dependencyMap[5]).categories.filter(category => surveys.some(survey => survey.category === category) || filter === category)];
     var visible = surveys.filter(survey => filter === 'all' || (filter === 'polls' ? quickPoll(survey) : survey.category === filter));
     var completed = new Set(activity.map(entry => entry.surveyId));
-    var balance = activity.reduce((value, entry) => value + entry.points, 0);
+    var balance = balanceProp ?? activity.reduce((value, entry) => value + entry.points, 0);
     var filterChips = filters.map(item => /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.Pressable, {
       accessibilityRole: "button",
       accessibilityState: {
@@ -163226,34 +163324,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       paddingHorizontal: 9
     }
   });
-},2823,[50,1,193,493,2822,2824,2805]);
-__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
-  Object.defineProperty(exports, "__esModule", {
-    value: true
-  });
-  exports.genders = exports.categoryLabels = exports.categories = undefined;
-  exports.minutesFor = minutesFor;
-  exports.profileLabels = exports.profileFields = undefined;
-  var categories = exports.categories = ['Lifestyle', 'Technology', 'Food & Drink', 'Shopping', 'Community'];
-  var profileFields = exports.profileFields = ['name', 'email', 'city'];
-  var profileLabels = exports.profileLabels = {
-    name: 'Nama lengkap',
-    email: 'Alamat email',
-    city: 'Kota'
-  };
-  var categoryLabels = exports.categoryLabels = {
-    Lifestyle: 'Gaya hidup',
-    Technology: 'Teknologi',
-    'Food & Drink': 'Makanan dan minuman',
-    Shopping: 'Belanja',
-    Community: 'Komunitas'
-  };
-  var genders = exports.genders = ['female', 'male'];
-  function minutesFor(survey) {
-    var questionSeconds = survey.questions.reduce((total, question) => total + (question.type === 'text' ? 45 : 25), 0);
-    return Math.max(1, Math.ceil((questionSeconds + survey.fields.length * 10) / 60));
-  }
-},2824);
+},2824,[50,1,193,493,2823,2820,2805]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -163402,7 +163473,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       color: require(_dependencyMap[4]).colors.white
     }
   });
-},2825,[50,1,193,493,2822]);
+},2825,[50,1,193,493,2823]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -163768,7 +163839,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       alignItems: 'center'
     }
   });
-},2826,[3,345,50,1,193,493,2803,2819,2805,2822]);
+},2826,[3,345,50,1,193,493,2803,2819,2805,2823]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -163852,7 +163923,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       gap: 12
     }
   });
-},2827,[3,345,50,1,193,2804,2803,2822,493]);
+},2827,[3,345,50,1,193,2804,2803,2823,493]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -164156,7 +164227,780 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       textAlign: 'center'
     }
   });
-},2828,[3,345,50,1,193,2803,2822,493,2823,2824]);
+},2828,[3,345,50,1,193,2803,2823,493,2824,2820]);
+__d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
+  Object.defineProperty(exports, "__esModule", {
+    value: true
+  });
+  exports.RewardsPage = RewardsPage;
+  var _asyncToGenerator2 = require(_dependencyMap[0]).default(require(_dependencyMap[1]));
+  var _react = require(_dependencyMap[2]);
+  var _reactNative = require(_dependencyMap[3]);
+  var _jsxRuntime = require(_dependencyMap[4]);
+  var categoryIcons = {
+    Voucher: require(_dependencyMap[5]).Ticket,
+    'E-Wallet': require(_dependencyMap[5]).Wallet,
+    Pulsa: require(_dependencyMap[5]).Smartphone,
+    Merchandise: require(_dependencyMap[5]).Package,
+    Donation: require(_dependencyMap[5]).HeartHandshake
+  };
+  var statusLabels = {
+    pending: 'Diproses',
+    fulfilled: 'Selesai',
+    rejected: 'Ditolak'
+  };
+  var statusColors = {
+    pending: '#9a5b13',
+    fulfilled: require(_dependencyMap[6]).colors.green,
+    rejected: require(_dependencyMap[6]).colors.danger
+  };
+  var HOUR_MS = 3600_000;
+  var DAY_MS = 86400000;
+  function ruleBadgeLabel(rule) {
+    if (rule.ruleType === 'general' || rule.threshold === null) {
+      return 'Informasi';
+    }
+    switch (rule.ruleType) {
+      case 'min_points':
+        return `Min. ${rule.threshold.toLocaleString('id-ID')} poin`;
+      case 'min_surveys':
+        return `Min. ${rule.threshold} survei`;
+      case 'max_redemptions_per_day':
+        return `Maks. ${rule.threshold} kali / 24 jam`;
+      case 'max_redemptions_per_reward':
+        return `Maks. ${rule.threshold} kali / hadiah`;
+      case 'cooldown_hours':
+        return `Jeda ${rule.threshold} jam`;
+    }
+  }
+  function evaluateRule(rule, {
+    available,
+    surveyCount,
+    redemptions,
+    rewardId
+  }) {
+    if (rule.ruleType === 'general' || rule.threshold === null) {
+      return {
+        met: true
+      };
+    }
+    var active = redemptions.filter(item => item.status !== 'rejected');
+    var now = Date.now();
+    switch (rule.ruleType) {
+      case 'min_points':
+        return available >= rule.threshold ? {
+          met: true
+        } : {
+          met: false,
+          reason: `Min. ${rule.threshold.toLocaleString('id-ID')} poin`
+        };
+      case 'min_surveys':
+        return surveyCount >= rule.threshold ? {
+          met: true
+        } : {
+          met: false,
+          reason: `Min. ${rule.threshold} survei`
+        };
+      case 'max_redemptions_per_day':
+        {
+          var todayCount = active.filter(item => now - Date.parse(item.createdAt) < DAY_MS).length;
+          return todayCount < rule.threshold ? {
+            met: true
+          } : {
+            met: false,
+            reason: 'Batas harian tercapai'
+          };
+        }
+      case 'max_redemptions_per_reward':
+        {
+          if (!rewardId) return {
+            met: true
+          };
+          var count = active.filter(item => item.rewardId === rewardId).length;
+          return count < rule.threshold ? {
+            met: true
+          } : {
+            met: false,
+            reason: 'Batas hadiah tercapai'
+          };
+        }
+      case 'cooldown_hours':
+        {
+          var latestMs = active.reduce((max, item) => Math.max(max, Date.parse(item.createdAt) || 0), 0);
+          if (latestMs > 0 && now - latestMs < rule.threshold * HOUR_MS) {
+            return {
+              met: false,
+              reason: `Jeda ${rule.threshold} jam`
+            };
+          }
+          return {
+            met: true
+          };
+        }
+    }
+  }
+  function RewardsPage({
+    signedIn,
+    token,
+    rewards,
+    rules,
+    entries,
+    redemptions,
+    loading,
+    error,
+    onRetry,
+    onExplore,
+    onSignIn,
+    onRedeemed
+  }) {
+    var [tab, setTab] = (0, _react.useState)('catalog');
+    var [category, setCategory] = (0, _react.useState)('all');
+    var [selected, setSelected] = (0, _react.useState)(null);
+    var [note, setNote] = (0, _react.useState)('');
+    var [redeeming, setRedeeming] = (0, _react.useState)(false);
+    var [redeemError, setRedeemError] = (0, _react.useState)('');
+    var [notice, setNotice] = (0, _react.useState)('');
+    var {
+      earned,
+      spent,
+      available
+    } = (0, require(_dependencyMap[7]).calculateBalance)(entries, redemptions);
+    var surveyCount = entries.length;
+    var categories = ['all', ...require(_dependencyMap[7]).rewardCategories.filter(item => rewards.some(reward => reward.category === item) || category === item)];
+    var visibleRewards = rewards.filter(item => category === 'all' || item.category === category);
+    function blockReason(reward) {
+      if (reward.stock !== null && reward.stock <= 0) {
+        return 'Stok habis';
+      }
+      if (available < reward.pointsCost) {
+        return 'Poin belum cukup';
+      }
+      for (var rule of rules) {
+        var check = evaluateRule(rule, {
+          available,
+          surveyCount,
+          redemptions,
+          rewardId: reward.id
+        });
+        if (!check.met) {
+          return check.reason ?? 'Syarat belum terpenuhi';
+        }
+      }
+      return null;
+    }
+    function confirmRedeem() {
+      return _confirmRedeem.apply(this, arguments);
+    }
+    function _confirmRedeem() {
+      _confirmRedeem = (0, _asyncToGenerator2.default)(function* () {
+        if (!selected || !token) return;
+        setRedeeming(true);
+        setRedeemError('');
+        try {
+          var result = yield (0, require(_dependencyMap[8]).api)(`/rewards/${encodeURIComponent(selected.id)}/redeem`, {
+            method: 'POST',
+            token,
+            body: {
+              note: note.trim()
+            }
+          });
+          setNotice(`Berhasil menukar "${result.reward.title}". Saldo tersisa ${result.balance.toLocaleString('id-ID')} poin.`);
+          setSelected(null);
+          setNote('');
+          onRedeemed(result);
+        } catch (failure) {
+          setRedeemError((0, require(_dependencyMap[8]).errorMessage)(failure));
+        } finally {
+          setRedeeming(false);
+        }
+      });
+      return _confirmRedeem.apply(this, arguments);
+    }
+    return /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+      style: styles.wrap,
+      children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+        style: styles.gapSmall,
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+          kind: "title",
+          accessibilityRole: "header",
+          children: "Hadiah"
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+          children: "Tukarkan poin survei Anda dengan berbagai hadiah dan pelajari aturan penukarannya."
+        })]
+      }), signedIn && /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Panel, {
+        style: styles.balance,
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+          style: styles.balanceHeader,
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Tile, {
+            icon: require(_dependencyMap[5]).WalletCards,
+            background: require(_dependencyMap[6]).colors.white
+          }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+            style: styles.flex,
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+              kind: "small",
+              children: "Saldo poin tersedia"
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+              kind: "title",
+              style: {
+                color: require(_dependencyMap[6]).colors.brandDark
+              },
+              children: loading && !entries.length && !redemptions.length ? '—' : `${available.toLocaleString('id-ID')} poin`
+            })]
+          })]
+        }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+          style: styles.balanceMeta,
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+            style: styles.metaItem,
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+              kind: "small",
+              children: "Total diperoleh"
+            }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Copy, {
+              kind: "label",
+              children: [earned.toLocaleString('id-ID'), " poin"]
+            })]
+          }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+            style: styles.metaItem,
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+              kind: "small",
+              children: "Total ditukar"
+            }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Copy, {
+              kind: "label",
+              children: [spent.toLocaleString('id-ID'), " poin"]
+            })]
+          })]
+        })]
+      }), Boolean(notice) && /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Panel, {
+        style: styles.notice,
+        children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[5]).CheckCircle2, {
+          size: 18,
+          color: require(_dependencyMap[6]).colors.green
+        }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+          kind: "small",
+          style: styles.noticeText,
+          children: notice
+        })]
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+        accessibilityRole: "tablist",
+        style: styles.tabs,
+        children: [{
+          id: 'catalog',
+          label: 'Katalog'
+        }, {
+          id: 'rules',
+          label: 'Aturan'
+        }, {
+          id: 'history',
+          label: 'Riwayat'
+        }].map(item => /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Pressable, {
+          accessibilityRole: "tab",
+          accessibilityState: {
+            selected: tab === item.id
+          },
+          onPress: () => setTab(item.id),
+          style: [styles.tab, tab === item.id && styles.tabActive],
+          children: /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+            kind: "label",
+            style: tab === item.id ? styles.tabActiveText : styles.tabText,
+            children: item.label
+          })
+        }, item.id))
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).ErrorBox, {
+        message: error
+      }), Boolean(error) && /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Button, {
+        label: "Coba lagi",
+        tone: "secondary",
+        style: styles.start,
+        onPress: onRetry
+      }), tab === 'catalog' && /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+        style: styles.gap,
+        children: [categories.length > 1 && /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+          style: styles.filters,
+          children: categories.map(item => /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Pressable, {
+            accessibilityRole: "button",
+            accessibilityState: {
+              selected: category === item
+            },
+            onPress: () => setCategory(item),
+            style: [styles.chip, category === item && styles.chipActive],
+            children: /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+              kind: "label",
+              style: category === item ? styles.chipActiveText : styles.chipText,
+              children: item === 'all' ? 'Semua' : require(_dependencyMap[7]).rewardCategoryLabels[item]
+            })
+          }, item))
+        }), loading && !rewards.length ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+          children: "Memuat katalog hadiah\u2026"
+        }) : !visibleRewards.length ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Empty, {
+          icon: require(_dependencyMap[5]).Gift,
+          title: "Belum ada hadiah tersedia",
+          detail: "Periksa kembali nanti untuk penawaran hadiah terbaru."
+        }) : /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+          style: styles.gap,
+          children: visibleRewards.map(reward => {
+            var Icon = categoryIcons[reward.category] ?? require(_dependencyMap[5]).Gift;
+            var reason = signedIn ? blockReason(reward) : null;
+            var hasImage = reward.imageUrl && reward.imageUrl.startsWith('https://');
+            return /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Panel, {
+              style: styles.card,
+              children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+                style: styles.cardTop,
+                children: [hasImage ? /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.Image, {
+                  source: {
+                    uri: reward.imageUrl
+                  },
+                  accessibilityLabel: reward.title,
+                  resizeMode: "cover",
+                  style: styles.thumb
+                }) : /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Tile, {
+                  icon: Icon
+                }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+                  style: styles.flex,
+                  children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                    kind: "label",
+                    style: styles.categoryLabel,
+                    children: require(_dependencyMap[7]).rewardCategoryLabels[reward.category]
+                  }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                    kind: "heading",
+                    children: reward.title
+                  })]
+                }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Reward, {
+                  points: reward.pointsCost
+                })]
+              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                kind: "small",
+                children: reward.description
+              }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+                style: styles.cardFooter,
+                children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                  kind: "small",
+                  style: reward.stock === 0 ? {
+                    color: require(_dependencyMap[6]).colors.danger
+                  } : undefined,
+                  children: reward.stock === null ? 'Stok tersedia' : reward.stock === 0 ? 'Stok habis' : `Sisa ${reward.stock.toLocaleString('id-ID')}`
+                }), signedIn ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Button, {
+                  label: reason ?? 'Tukar hadiah',
+                  disabled: Boolean(reason),
+                  tone: reason ? 'soft' : 'primary',
+                  onPress: () => {
+                    setNotice('');
+                    setRedeemError('');
+                    setNote('');
+                    setSelected(reward);
+                  },
+                  style: styles.actionButton
+                }) : /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Button, {
+                  label: "Masuk untuk tukar",
+                  trailing: require(_dependencyMap[5]).ArrowRight,
+                  tone: "secondary",
+                  onPress: onSignIn,
+                  style: styles.actionButton
+                })]
+              })]
+            }, reward.id);
+          })
+        })]
+      }), tab === 'rules' && /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+        style: styles.gap,
+        children: loading && !rules.length ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+          children: "Memuat aturan penukaran\u2026"
+        }) : !rules.length ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Empty, {
+          icon: require(_dependencyMap[5]).ScrollText,
+          title: "Belum ada aturan khusus",
+          detail: "Anda dapat menukar hadiah selama saldo poin dan stok mencukupi."
+        }) : rules.map(rule => {
+          var check = signedIn ? evaluateRule(rule, {
+            available,
+            surveyCount,
+            redemptions
+          }) : null;
+          var isGeneral = rule.ruleType === 'general';
+          return /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Panel, {
+            style: styles.ruleCard,
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Tile, {
+              icon: isGeneral ? require(_dependencyMap[5]).Info : require(_dependencyMap[5]).ScrollText
+            }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+              style: styles.flex,
+              children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                kind: "heading",
+                children: rule.title
+              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                kind: "small",
+                style: styles.ruleDesc,
+                children: rule.description
+              }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+                style: styles.ruleMeta,
+                children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+                  style: styles.ruleBadge,
+                  children: /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                    kind: "label",
+                    style: styles.ruleBadgeText,
+                    children: ruleBadgeLabel(rule)
+                  })
+                }), signedIn && !isGeneral && check && /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+                  style: styles.statusRow,
+                  children: [check.met ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[5]).CheckCircle2, {
+                    size: 14,
+                    color: require(_dependencyMap[6]).colors.green
+                  }) : /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[5]).XCircle, {
+                    size: 14,
+                    color: require(_dependencyMap[6]).colors.danger
+                  }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                    kind: "small",
+                    style: {
+                      color: check.met ? require(_dependencyMap[6]).colors.green : require(_dependencyMap[6]).colors.danger,
+                      fontWeight: '700'
+                    },
+                    children: check.met ? 'Terpenuhi' : 'Belum terpenuhi'
+                  })]
+                })]
+              })]
+            })]
+          }, rule.id);
+        })
+      }), tab === 'history' && /*#__PURE__*/(0, _jsxRuntime.jsx)(_reactNative.View, {
+        style: styles.gap,
+        children: !signedIn ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Empty, {
+          icon: require(_dependencyMap[5]).Gift,
+          title: "Lihat riwayat poin dan penukaran",
+          detail: "Masuk atau buat akun responden untuk membuka riwayat Anda.",
+          children: /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Button, {
+            label: "Masuk",
+            trailing: require(_dependencyMap[5]).ArrowRight,
+            onPress: onSignIn
+          })
+        }) : /*#__PURE__*/(0, _jsxRuntime.jsxs)(_jsxRuntime.Fragment, {
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+            kind: "section",
+            children: "Riwayat penukaran"
+          }), !redemptions.length ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Empty, {
+            icon: require(_dependencyMap[5]).Gift,
+            title: "Belum ada penukaran",
+            detail: "Pilih hadiah di tab Katalog untuk mulai menukarkan poin Anda."
+          }) : /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Panel, {
+            style: styles.items,
+            children: redemptions.map((item, index) => /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+              style: [styles.row, index > 0 && styles.rowBorder],
+              children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Tile, {
+                icon: item.status === 'fulfilled' ? require(_dependencyMap[5]).CheckCircle2 : item.status === 'rejected' ? require(_dependencyMap[5]).XCircle : require(_dependencyMap[5]).Clock3,
+                color: statusColors[item.status]
+              }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+                style: styles.flex,
+                children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                  kind: "heading",
+                  children: item.rewardTitle
+                }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Copy, {
+                  kind: "small",
+                  children: [(0, require(_dependencyMap[6]).dateLabel)(item.createdAt), " \xB7", ' ', /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                    kind: "small",
+                    style: {
+                      color: statusColors[item.status],
+                      fontWeight: '700'
+                    },
+                    children: statusLabels[item.status]
+                  })]
+                }), Boolean(item.note) && /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Copy, {
+                  kind: "small",
+                  children: ["Catatan: ", item.note]
+                }), Boolean(item.adminNote) && /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Copy, {
+                  kind: "small",
+                  style: styles.adminNote,
+                  children: ["Admin: ", item.adminNote]
+                })]
+              }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Copy, {
+                kind: "label",
+                style: {
+                  color: item.status === 'rejected' ? require(_dependencyMap[6]).colors.green : require(_dependencyMap[6]).colors.ink
+                },
+                children: [item.status === 'rejected' ? '+' : '-', item.pointsSpent.toLocaleString('id-ID'), " poin"]
+              })]
+            }, item.id))
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+            kind: "section",
+            children: "Riwayat poin masuk"
+          }), !entries.length ? /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Empty, {
+            icon: require(_dependencyMap[5]).ClipboardList,
+            title: "Belum ada poin masuk",
+            detail: "Jelajahi survei terbaru untuk mengumpulkan poin.",
+            children: /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Button, {
+              label: "Jelajahi survei",
+              trailing: require(_dependencyMap[5]).ArrowRight,
+              onPress: onExplore
+            })
+          }) : /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Panel, {
+            style: styles.items,
+            children: entries.map((entry, index) => /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+              style: [styles.row, index > 0 && styles.rowBorder],
+              children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Tile, {
+                icon: require(_dependencyMap[5]).ClipboardList
+              }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+                style: styles.flex,
+                children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                  kind: "heading",
+                  children: entry.title
+                }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                  kind: "small",
+                  children: (0, require(_dependencyMap[6]).dateLabel)(entry.createdAt)
+                })]
+              }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Reward, {
+                points: entry.points
+              })]
+            }, entry.id))
+          })]
+        })
+      }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Modal, {
+        visible: Boolean(selected),
+        title: "Konfirmasi penukaran",
+        onClose: () => {
+          if (!redeeming) {
+            setSelected(null);
+            setRedeemError('');
+          }
+        },
+        children: selected && /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+          style: styles.gap,
+          children: [/*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+            style: styles.modalSummary,
+            children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+              kind: "heading",
+              children: selected.title
+            }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+              kind: "small",
+              children: selected.description
+            }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+              style: styles.summaryRow,
+              children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                kind: "small",
+                children: "Biaya penukaran"
+              }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Copy, {
+                kind: "label",
+                children: [selected.pointsCost.toLocaleString('id-ID'), " poin"]
+              })]
+            }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(_reactNative.View, {
+              style: styles.summaryRow,
+              children: [/*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Copy, {
+                kind: "small",
+                children: "Sisa saldo setelah tukar"
+              }), /*#__PURE__*/(0, _jsxRuntime.jsxs)(require(_dependencyMap[6]).Copy, {
+                kind: "label",
+                children: [(available - selected.pointsCost).toLocaleString('id-ID'), ' ', "poin"]
+              })]
+            })]
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Field, {
+            label: "Catatan pengiriman (opsional)",
+            placeholder: "Contoh: nomor ponsel, akun e-wallet, atau email tujuan",
+            value: note,
+            onChangeText: setNote,
+            maxLength: 300,
+            multiline: true
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).ErrorBox, {
+            message: redeemError
+          }), /*#__PURE__*/(0, _jsxRuntime.jsx)(require(_dependencyMap[6]).Button, {
+            label: "Konfirmasi tukar",
+            onPress: confirmRedeem,
+            busy: redeeming
+          })]
+        })
+      })]
+    });
+  }
+  var styles = _reactNative.StyleSheet.create({
+    flex: {
+      flex: 1
+    },
+    wrap: {
+      width: '100%',
+      maxWidth: 710,
+      alignSelf: 'center',
+      gap: 16
+    },
+    gap: {
+      gap: 12
+    },
+    gapSmall: {
+      gap: 5
+    },
+    balance: {
+      backgroundColor: require(_dependencyMap[6]).colors.soft,
+      padding: 19,
+      gap: 14
+    },
+    balanceHeader: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12
+    },
+    balanceMeta: {
+      flexDirection: 'row',
+      gap: 20,
+      borderTopWidth: 1,
+      borderColor: require(_dependencyMap[6]).colors.line,
+      paddingTop: 12
+    },
+    metaItem: {
+      gap: 2
+    },
+    notice: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      padding: 13,
+      backgroundColor: '#e4f6ec',
+      borderColor: '#b9e6cc'
+    },
+    noticeText: {
+      flex: 1,
+      color: require(_dependencyMap[6]).colors.green,
+      fontWeight: '700'
+    },
+    tabs: {
+      flexDirection: 'row',
+      gap: 8
+    },
+    tab: {
+      minHeight: 38,
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: require(_dependencyMap[6]).colors.line,
+      backgroundColor: require(_dependencyMap[6]).colors.white,
+      paddingHorizontal: 14,
+      alignItems: 'center',
+      justifyContent: 'center'
+    },
+    tabActive: {
+      backgroundColor: require(_dependencyMap[6]).colors.ink,
+      borderColor: require(_dependencyMap[6]).colors.ink
+    },
+    tabText: {
+      color: require(_dependencyMap[6]).colors.muted
+    },
+    tabActiveText: {
+      color: require(_dependencyMap[6]).colors.white
+    },
+    filters: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 7
+    },
+    chip: {
+      minHeight: 32,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: require(_dependencyMap[6]).colors.line,
+      backgroundColor: require(_dependencyMap[6]).colors.white,
+      paddingHorizontal: 11,
+      justifyContent: 'center'
+    },
+    chipActive: {
+      backgroundColor: require(_dependencyMap[6]).colors.soft,
+      borderColor: require(_dependencyMap[6]).colors.ink
+    },
+    chipText: {
+      color: require(_dependencyMap[6]).colors.muted,
+      fontSize: 12
+    },
+    chipActiveText: {
+      color: require(_dependencyMap[6]).colors.ink,
+      fontSize: 12,
+      fontWeight: '800'
+    },
+    card: {
+      padding: 15,
+      gap: 12
+    },
+    cardTop: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10
+    },
+    thumb: {
+      width: 48,
+      height: 48,
+      borderRadius: 12,
+      backgroundColor: require(_dependencyMap[6]).colors.soft
+    },
+    categoryLabel: {
+      fontSize: 11,
+      letterSpacing: 0.35,
+      textTransform: 'uppercase',
+      color: require(_dependencyMap[6]).colors.faint
+    },
+    cardFooter: {
+      borderTopWidth: 1,
+      borderColor: require(_dependencyMap[6]).colors.line,
+      paddingTop: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 10
+    },
+    actionButton: {
+      minHeight: 38,
+      paddingHorizontal: 14
+    },
+    ruleCard: {
+      flexDirection: 'row',
+      gap: 12,
+      padding: 15,
+      alignItems: 'flex-start'
+    },
+    ruleDesc: {
+      marginTop: 3
+    },
+    ruleMeta: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 8
+    },
+    ruleBadge: {
+      backgroundColor: require(_dependencyMap[6]).colors.soft,
+      borderRadius: 8,
+      paddingHorizontal: 8,
+      paddingVertical: 4
+    },
+    ruleBadgeText: {
+      fontSize: 11
+    },
+    statusRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4
+    },
+    items: {
+      paddingHorizontal: 14
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      paddingVertical: 13
+    },
+    rowBorder: {
+      borderTopWidth: 1,
+      borderColor: require(_dependencyMap[6]).colors.line
+    },
+    adminNote: {
+      color: require(_dependencyMap[6]).colors.ink,
+      fontWeight: '600'
+    },
+    start: {
+      alignSelf: 'flex-start'
+    },
+    modalSummary: {
+      backgroundColor: require(_dependencyMap[6]).colors.soft,
+      borderRadius: 14,
+      padding: 14,
+      gap: 6
+    },
+    summaryRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginTop: 2
+    }
+  });
+},2829,[3,345,50,1,193,493,2823,2820,2803]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -164456,7 +165300,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       alignSelf: 'flex-start'
     }
   });
-},2829,[3,345,50,1,193,2822,493,2826,2803]);
+},2830,[3,345,50,1,193,2823,493,2826,2803]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -164837,7 +165681,7 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       gap: 8
     }
   });
-},2830,[3,345,50,1,193,2803,2822,493,2819]);
+},2831,[3,345,50,1,193,2803,2823,493,2819]);
 __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, exports, _dependencyMap) {
   Object.defineProperty(exports, "__esModule", {
     value: true
@@ -165432,13 +166276,13 @@ __d(function (global, require, _$$_IMPORT_DEFAULT, _$$_IMPORT_ALL, module, expor
       paddingTop: 9
     }
   });
-},2831,[3,345,50,1,193,2803,2819,493,2822,2823,2824]);
+},2832,[3,345,50,1,193,2803,2819,493,2823,2824,2820]);
 __d(function(global, require, _importDefaultUnused, _importAllUnused, module, exports, _dependencyMapUnused) {
   module.exports = {
   "name": "arci_app",
   "displayName": "Arci"
 }
 ;
-},2832);
+},2833);
 __r(64);
 __r(0);
