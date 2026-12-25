@@ -2,7 +2,7 @@ import main from '../assets/arci-main-logo.png';
 import secondary from '../assets/arci-logo.png';
 import illustration from '../assets/survey-hero.jpg';
 
-export const apiOrigin = '';
+export const apiOrigin = 'https://api.arci.institute';
 export const canConfigureServer = false;
 export const mainLogo = { uri: main };
 export const secondaryLogo = { uri: secondary };

@@ -1,7 +1,7 @@
 import { Linking, NativeModules, Platform, Settings } from 'react-native';
 
 // Use an HTTPS API origin here when packaging a standalone mobile build.
-const hostedApiOrigin = '';
+const hostedApiOrigin = 'https://api.arci.institute';
 const metroHost = /^https?:\/\/(\[[^\]]+\]|[^:/]+)/.exec(
   NativeModules.SourceCode?.scriptURL ?? '',
 )?.[1];
@@ -30,7 +30,8 @@ const iosPreferences: Preferences = {
 
 export const tokenStorage: Preferences =
   Platform.OS === 'ios' ? iosPreferences : NativeModules.ArciPreferences;
-export const canConfigureServer = Platform.OS === 'android' && !__DEV__;
+export const canConfigureServer =
+  !hostedApiOrigin && Platform.OS === 'android' && !__DEV__;
 export const mainLogo = require('../assets/arci-main-logo.png');
 export const secondaryLogo = require('../assets/arci-logo.png');
 export const heroArt = require('../assets/survey-hero.jpg');
